@@ -1,0 +1,1079 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/06 00:22:40 WARN Utils: Your hostname, Danas-MacBook-Air.local, resolves to a loopback address: 127.0.0.1; using 192.168.100.87 instead (on interface en0)
+26/12/06 00:22:40 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+Welcome to
+      ____              __
+     / __/__  ___ _____/ /__
+    _\ \/ _ \/ _ `/ __/  '_/
+   /___/ .__/\_,_/_/ /_/\_\   version 4.2.0
+      /_/
+         
+Using Scala version 2.13.18 (OpenJDK 64-Bit Server VM, Java 21.0.12.1)
+Type in expressions to have them evaluated.
+Type :help for more information.
+26/12/06 00:22:42 WARN jline: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+26/12/06 00:22:43 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Spark context Web UI available at http://192.168.100.87:4040
+Spark context available as 'sc' (master = local[*], app id = local-1796505764403).
+Spark session available as 'spark'.
+
+scala> val args: Array[String] = Array()
+Loading DataPreprocessing3.scala...
+import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.Column
+import org.apache.spark.sql.expressions.Window
+import org.apache.spark.sql.functions._
+import org.apache.spark.sql.types.{NumericType, StringType}
+import org.apache.spark.ml.{Pipeline, PipelineStage}
+import org.apache.spark.ml.feature.{VectorAssembler, StringIndexer, StringIndexerModel, OneHotEncoder}
+import org.apache.spark.ml.stat.Correlation
+import org.apache.spark.ml.linalg.Matrix
+warning: 13 deprecations (since 2.13.0); for details, enable `:setting -deprecation` or `:replay -deprecation`
+object DataPreprocessing
+
+scala> 26/12/06 00:22:56 WARN SparkSession: Using an existing Spark session; only runtime SQL configurations will take effect.
+[Stage 1:>                                                        (0 + 10) / 10][Stage 1:=====>                                                    (1 + 9) / 10]                                                                                ======================================
+RT-IoT2022 Dataset
+======================================
+Number of rows: 123117
+Number of columns: 84
+Column names:
+id.orig_p
+id.resp_p
+proto
+service
+flow_duration
+fwd_pkts_tot
+bwd_pkts_tot
+fwd_data_pkts_tot
+bwd_data_pkts_tot
+fwd_pkts_per_sec
+bwd_pkts_per_sec
+flow_pkts_per_sec
+down_up_ratio
+fwd_header_size_tot
+fwd_header_size_min
+fwd_header_size_max
+bwd_header_size_tot
+bwd_header_size_min
+bwd_header_size_max
+flow_FIN_flag_count
+flow_SYN_flag_count
+flow_RST_flag_count
+fwd_PSH_flag_count
+bwd_PSH_flag_count
+flow_ACK_flag_count
+fwd_URG_flag_count
+bwd_URG_flag_count
+flow_CWR_flag_count
+flow_ECE_flag_count
+fwd_pkts_payload.min
+fwd_pkts_payload.max
+fwd_pkts_payload.tot
+fwd_pkts_payload.avg
+fwd_pkts_payload.std
+bwd_pkts_payload.min
+bwd_pkts_payload.max
+bwd_pkts_payload.tot
+bwd_pkts_payload.avg
+bwd_pkts_payload.std
+flow_pkts_payload.min
+flow_pkts_payload.max
+flow_pkts_payload.tot
+flow_pkts_payload.avg
+flow_pkts_payload.std
+fwd_iat.min
+fwd_iat.max
+fwd_iat.tot
+fwd_iat.avg
+fwd_iat.std
+bwd_iat.min
+bwd_iat.max
+bwd_iat.tot
+bwd_iat.avg
+bwd_iat.std
+flow_iat.min
+flow_iat.max
+flow_iat.tot
+flow_iat.avg
+flow_iat.std
+payload_bytes_per_second
+fwd_subflow_pkts
+bwd_subflow_pkts
+fwd_subflow_bytes
+bwd_subflow_bytes
+fwd_bulk_bytes
+bwd_bulk_bytes
+fwd_bulk_packets
+bwd_bulk_packets
+fwd_bulk_rate
+bwd_bulk_rate
+active.min
+active.max
+active.tot
+active.avg
+active.std
+idle.min
+idle.max
+idle.tot
+idle.avg
+idle.std
+fwd_init_window_size
+bwd_init_window_size
+fwd_last_window_size
+Attack_type
+======================================
+Dataset Schema
+======================================
+root
+ |-- id.orig_p: integer (nullable = true)
+ |-- id.resp_p: integer (nullable = true)
+ |-- proto: string (nullable = true)
+ |-- service: string (nullable = true)
+ |-- flow_duration: double (nullable = true)
+ |-- fwd_pkts_tot: integer (nullable = true)
+ |-- bwd_pkts_tot: integer (nullable = true)
+ |-- fwd_data_pkts_tot: integer (nullable = true)
+ |-- bwd_data_pkts_tot: integer (nullable = true)
+ |-- fwd_pkts_per_sec: double (nullable = true)
+ |-- bwd_pkts_per_sec: double (nullable = true)
+ |-- flow_pkts_per_sec: double (nullable = true)
+ |-- down_up_ratio: double (nullable = true)
+ |-- fwd_header_size_tot: integer (nullable = true)
+ |-- fwd_header_size_min: integer (nullable = true)
+ |-- fwd_header_size_max: integer (nullable = true)
+ |-- bwd_header_size_tot: integer (nullable = true)
+ |-- bwd_header_size_min: integer (nullable = true)
+ |-- bwd_header_size_max: integer (nullable = true)
+ |-- flow_FIN_flag_count: integer (nullable = true)
+ |-- flow_SYN_flag_count: integer (nullable = true)
+ |-- flow_RST_flag_count: integer (nullable = true)
+ |-- fwd_PSH_flag_count: integer (nullable = true)
+ |-- bwd_PSH_flag_count: integer (nullable = true)
+ |-- flow_ACK_flag_count: integer (nullable = true)
+ |-- fwd_URG_flag_count: integer (nullable = true)
+ |-- bwd_URG_flag_count: integer (nullable = true)
+ |-- flow_CWR_flag_count: integer (nullable = true)
+ |-- flow_ECE_flag_count: integer (nullable = true)
+ |-- fwd_pkts_payload.min: double (nullable = true)
+ |-- fwd_pkts_payload.max: double (nullable = true)
+ |-- fwd_pkts_payload.tot: double (nullable = true)
+ |-- fwd_pkts_payload.avg: double (nullable = true)
+ |-- fwd_pkts_payload.std: double (nullable = true)
+ |-- bwd_pkts_payload.min: double (nullable = true)
+ |-- bwd_pkts_payload.max: double (nullable = true)
+ |-- bwd_pkts_payload.tot: double (nullable = true)
+ |-- bwd_pkts_payload.avg: double (nullable = true)
+ |-- bwd_pkts_payload.std: double (nullable = true)
+ |-- flow_pkts_payload.min: double (nullable = true)
+ |-- flow_pkts_payload.max: double (nullable = true)
+ |-- flow_pkts_payload.tot: double (nullable = true)
+ |-- flow_pkts_payload.avg: double (nullable = true)
+ |-- flow_pkts_payload.std: double (nullable = true)
+ |-- fwd_iat.min: double (nullable = true)
+ |-- fwd_iat.max: double (nullable = true)
+ |-- fwd_iat.tot: double (nullable = true)
+ |-- fwd_iat.avg: double (nullable = true)
+ |-- fwd_iat.std: double (nullable = true)
+ |-- bwd_iat.min: double (nullable = true)
+ |-- bwd_iat.max: double (nullable = true)
+ |-- bwd_iat.tot: double (nullable = true)
+ |-- bwd_iat.avg: double (nullable = true)
+ |-- bwd_iat.std: double (nullable = true)
+ |-- flow_iat.min: double (nullable = true)
+ |-- flow_iat.max: double (nullable = true)
+ |-- flow_iat.tot: double (nullable = true)
+ |-- flow_iat.avg: double (nullable = true)
+ |-- flow_iat.std: double (nullable = true)
+ |-- payload_bytes_per_second: double (nullable = true)
+ |-- fwd_subflow_pkts: double (nullable = true)
+ |-- bwd_subflow_pkts: double (nullable = true)
+ |-- fwd_subflow_bytes: double (nullable = true)
+ |-- bwd_subflow_bytes: double (nullable = true)
+ |-- fwd_bulk_bytes: double (nullable = true)
+ |-- bwd_bulk_bytes: double (nullable = true)
+ |-- fwd_bulk_packets: double (nullable = true)
+ |-- bwd_bulk_packets: double (nullable = true)
+ |-- fwd_bulk_rate: double (nullable = true)
+ |-- bwd_bulk_rate: double (nullable = true)
+ |-- active.min: double (nullable = true)
+ |-- active.max: double (nullable = true)
+ |-- active.tot: double (nullable = true)
+ |-- active.avg: double (nullable = true)
+ |-- active.std: double (nullable = true)
+ |-- idle.min: double (nullable = true)
+ |-- idle.max: double (nullable = true)
+ |-- idle.tot: double (nullable = true)
+ |-- idle.avg: double (nullable = true)
+ |-- idle.std: double (nullable = true)
+ |-- fwd_init_window_size: integer (nullable = true)
+ |-- bwd_init_window_size: integer (nullable = true)
+ |-- fwd_last_window_size: integer (nullable = true)
+ |-- Attack_type: string (nullable = true)
+
+======================================
+First 5 Rows
+======================================
+26/12/06 00:22:59 WARN SparkStringUtils: Truncated the string representation of a plan since it was too large. This behavior can be adjusted by setting 'spark.sql.debug.maxToStringFields'.
++---------+---------+-----+-------+------------------+------------+------------+-----------------+-----------------+----------------+-------------------+-----------------+-------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+------------------+------------------+-------------------+------------------+------------------+-------------------+-------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+---------------------+---------------------+---------------------+---------------------+---------------------+-----------+-----------------+-----------------+--------------+-----------------+-----------+--------------+------------------+------------------+-----------------+------------+-----------------+-----------------+------------------+-----------------+------------------------+----------------+----------------+-----------------+-----------------+--------------+--------------+----------------+----------------+-------------+-------------+--------------+--------------+--------------+--------------+----------+-----------------+-----------------+-----------------+-----------------+--------+--------------------+--------------------+--------------------+------------+
+|id.orig_p|id.resp_p|proto|service|flow_duration     |fwd_pkts_tot|bwd_pkts_tot|fwd_data_pkts_tot|bwd_data_pkts_tot|fwd_pkts_per_sec|bwd_pkts_per_sec   |flow_pkts_per_sec|down_up_ratio|fwd_header_size_tot|fwd_header_size_min|fwd_header_size_max|bwd_header_size_tot|bwd_header_size_min|bwd_header_size_max|flow_FIN_flag_count|flow_SYN_flag_count|flow_RST_flag_count|fwd_PSH_flag_count|bwd_PSH_flag_count|flow_ACK_flag_count|fwd_URG_flag_count|bwd_URG_flag_count|flow_CWR_flag_count|flow_ECE_flag_count|fwd_pkts_payload.min|fwd_pkts_payload.max|fwd_pkts_payload.tot|fwd_pkts_payload.avg|fwd_pkts_payload.std|bwd_pkts_payload.min|bwd_pkts_payload.max|bwd_pkts_payload.tot|bwd_pkts_payload.avg|bwd_pkts_payload.std|flow_pkts_payload.min|flow_pkts_payload.max|flow_pkts_payload.tot|flow_pkts_payload.avg|flow_pkts_payload.std|fwd_iat.min|fwd_iat.max      |fwd_iat.tot      |fwd_iat.avg   |fwd_iat.std      |bwd_iat.min|bwd_iat.max   |bwd_iat.tot       |bwd_iat.avg       |bwd_iat.std      |flow_iat.min|flow_iat.max     |flow_iat.tot     |flow_iat.avg      |flow_iat.std     |payload_bytes_per_second|fwd_subflow_pkts|bwd_subflow_pkts|fwd_subflow_bytes|bwd_subflow_bytes|fwd_bulk_bytes|bwd_bulk_bytes|fwd_bulk_packets|bwd_bulk_packets|fwd_bulk_rate|bwd_bulk_rate|active.min    |active.max    |active.tot    |active.avg    |active.std|idle.min         |idle.max         |idle.tot         |idle.avg         |idle.std|fwd_init_window_size|bwd_init_window_size|fwd_last_window_size|Attack_type |
++---------+---------+-----+-------+------------------+------------+------------+-----------------+-----------------+----------------+-------------------+-----------------+-------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+------------------+------------------+-------------------+------------------+------------------+-------------------+-------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+---------------------+---------------------+---------------------+---------------------+---------------------+-----------+-----------------+-----------------+--------------+-----------------+-----------+--------------+------------------+------------------+-----------------+------------+-----------------+-----------------+------------------+-----------------+------------------------+----------------+----------------+-----------------+-----------------+--------------+--------------+----------------+----------------+-------------+-------------+--------------+--------------+--------------+--------------+----------+-----------------+-----------------+-----------------+-----------------+--------+--------------------+--------------------+--------------------+------------+
+|38667    |1883     |tcp  |mqtt   |32.011598         |9           |5           |3                |3                |0.281148        |0.156193           |0.437341         |0.555556     |296                |32                 |40                 |168                |32                 |40                 |0                  |2                  |1                  |3                 |3                 |13                 |0                 |0                 |0                  |0                  |0.0                 |33.0                |76.0                |8.444444            |13.115935999999998  |0.0                 |23.0                |32.0                |6.4                 |9.555103            |0.0                  |33.0                 |108.0                |7.714286             |11.618477            |761.985779 |2.9729182958603E7|3.201159787178E7 |4001449.733973|1.0403073630178E7|4438.877106|1511693.954468|2026391.0293580003|506597.75733900006|680406.147126    |761.985779  |2.9729182958603E7|3.201159787178E7 |2462430.605522    |8199746.707142998|3.373777                |3.0             |1.666667        |25.333333        |10.666667        |0.0           |0.0           |0.0             |0.0             |0.0          |0.0          |2282414.913177|2282414.913177|2282414.913177|2282414.913177|0.0       |2.9729182958603E7|2.9729182958603E7|2.9729182958603E7|2.9729182958603E7|0.0     |64240               |26847               |502                 |MQTT_Publish|
+|51143    |1883     |tcp  |mqtt   |31.883584000000006|9           |5           |3                |3                |0.282277        |0.15682100000000002|0.439097         |0.555556     |296                |32                 |40                 |168                |32                 |40                 |0                  |2                  |1                  |3                 |3                 |13                 |0                 |0                 |0                  |0                  |0.0                 |33.0                |76.0                |8.444444            |13.115935999999998  |0.0                 |23.0                |32.0                |6.4                 |9.555103            |0.0                  |33.0                 |108.0                |7.714286             |11.618477            |247.001648 |2.9855277061462E7|3.1883584022522E7|3985448.002815|1.0463455560613E7|4214.048386|1576435.804367|1876260.995865    |469065.248966     |741351.686212    |247.001648  |2.9855277061462E7|3.1883584022522E7|2452583.386348    |8242459.024786   |3.3873230000000003      |3.0             |1.666667        |25.333333        |10.666667        |0.0           |0.0           |0.0             |0.0             |0.0          |0.0          |2028306.96106 |2028306.96106 |2028306.96106 |2028306.96106 |0.0       |2.9855277061462E7|2.9855277061462E7|2.9855277061462E7|2.9855277061462E7|0.0     |64240               |26847               |502                 |MQTT_Publish|
+|44761    |1883     |tcp  |mqtt   |32.124053         |9           |5           |3                |3                |0.280164        |0.155647           |0.435811         |0.555556     |296                |32                 |40                 |168                |32                 |40                 |0                  |2                  |1                  |3                 |3                 |13                 |0                 |0                 |0                  |0                  |0.0                 |33.0                |74.0                |8.222222            |12.852799           |0.0                 |21.0                |30.0                |6.0                 |8.689074            |0.0                  |33.0                 |104.0                |7.428571000000002    |11.229866            |283.956528 |2.9842149019241E7|3.2124053001404E7|4015506.625175|1.0442377920997E7|2456.903458|1476048.946381|2013769.865036    |503442.466259     |660344.3600270001|283.956528  |2.9842149019241E7|3.2124053001404E7|2471081.0001080004|8230592.556842999|3.23745                 |3.0             |1.666667        |24.666667        |10.0             |0.0           |0.0           |0.0             |0.0             |0.0          |0.0          |2281903.982162|2281903.982162|2281903.982162|2281903.982162|0.0       |2.9842149019241E7|2.9842149019241E7|2.9842149019241E7|2.9842149019241E7|0.0     |64240               |26847               |502                 |MQTT_Publish|
+|60893    |1883     |tcp  |mqtt   |31.961063         |9           |5           |3                |3                |0.281593        |0.15644            |0.438033         |0.555556     |296                |32                 |40                 |168                |32                 |40                 |0                  |2                  |1                  |3                 |3                 |13                 |0                 |0                 |0                  |0                  |0.0                 |33.0                |74.0                |8.222222            |12.852799           |0.0                 |21.0                |30.0                |6.0                 |8.689074            |0.0                  |33.0                 |104.0                |7.428571000000002    |11.229866            |288.963318 |2.9913774967194E7|3.1961063146591E7|3995132.893324|1.0482528222589E7|3933.906555|1551892.04216 |1883784.05571     |470946.01392700005|724569.317911    |288.963318  |2.9913774967194E7|3.1961063146591E7|2458543.318969    |8257786.423083999|3.253959                |3.0             |1.666667        |24.666667        |10.0             |0.0           |0.0           |0.0             |0.0             |0.0          |0.0          |2047288.179398|2047288.179398|2047288.179398|2047288.179398|0.0       |2.9913774967194E7|2.9913774967194E7|2.9913774967194E7|2.9913774967194E7|0.0     |64240               |26847               |502                 |MQTT_Publish|
+|51087    |1883     |tcp  |mqtt   |31.902362         |9           |5           |3                |3                |0.282111        |0.156728           |0.438839         |0.555556     |296                |32                 |40                 |168                |32                 |40                 |0                  |2                  |1                  |3                 |3                 |13                 |0                 |0                 |0                  |0                  |0.0                 |33.0                |76.0                |8.444444            |13.115935999999998  |0.0                 |23.0                |32.0                |6.4                 |9.555103            |0.0                  |33.0                 |108.0                |7.714286             |11.618477            |387.907028 |2.981470489502E7 |3.1902361869812E7|3987795.233727|1.0447019098718E7|3005.027771|1632083.177567|1935984.134674    |483996.033669     |768543.3903130002|387.907028  |2.981470489502E7 |3.1902361869812E7|2454027.836139    |8230583.826551   |3.385329                |3.0             |1.666667        |25.333333        |10.666667        |0.0           |0.0           |0.0             |0.0             |0.0          |0.0          |2087656.974792|2087656.974792|2087656.974792|2087656.974792|0.0       |2.981470489502E7 |2.981470489502E7 |2.981470489502E7 |2.981470489502E7 |0.0     |64240               |26847               |502                 |MQTT_Publish|
++---------+---------+-----+-------+------------------+------------+------------+-----------------+-----------------+----------------+-------------------+-----------------+-------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+------------------+------------------+-------------------+------------------+------------------+-------------------+-------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+---------------------+---------------------+---------------------+---------------------+---------------------+-----------+-----------------+-----------------+--------------+-----------------+-----------+--------------+------------------+------------------+-----------------+------------+-----------------+-----------------+------------------+-----------------+------------------------+----------------+----------------+-----------------+-----------------+--------------+--------------+----------------+----------------+-------------+-------------+--------------+--------------+--------------+--------------+----------+-----------------+-----------------+-----------------+-----------------+--------+--------------------+--------------------+--------------------+------------+
+only showing top 5 rows
+======================================
+Attack_type Classes (raw data)
+======================================
++--------------------------+-----+
+|Attack_type               |count|
++--------------------------+-----+
+|DOS_SYN_Hping             |94659|
+|Thing_Speak               |8108 |
+|ARP_poisioning            |7750 |
+|MQTT_Publish              |4146 |
+|NMAP_UDP_SCAN             |2590 |
+|NMAP_XMAS_TREE_SCAN       |2010 |
+|NMAP_OS_DETECTION         |2000 |
+|NMAP_TCP_scan             |1002 |
+|DDOS_Slowloris            |534  |
+|Wipro_bulb                |253  |
+|Metasploit_Brute_Force_SSH|37   |
+|NMAP_FIN_SCAN             |28   |
++--------------------------+-----+
+
+======================================
+Missing Values
+======================================
++---------+---------+-----+-------+-------------+------------+------------+-----------------+-----------------+----------------+----------------+-----------------+-------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+------------------+------------------+-------------------+------------------+------------------+-------------------+-------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+---------------------+---------------------+---------------------+---------------------+---------------------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+------------+------------+------------+------------+------------+------------------------+----------------+----------------+-----------------+-----------------+--------------+--------------+----------------+----------------+-------------+-------------+----------+----------+----------+----------+----------+--------+--------+--------+--------+--------+--------------------+--------------------+--------------------+-----------+
+|id.orig_p|id.resp_p|proto|service|flow_duration|fwd_pkts_tot|bwd_pkts_tot|fwd_data_pkts_tot|bwd_data_pkts_tot|fwd_pkts_per_sec|bwd_pkts_per_sec|flow_pkts_per_sec|down_up_ratio|fwd_header_size_tot|fwd_header_size_min|fwd_header_size_max|bwd_header_size_tot|bwd_header_size_min|bwd_header_size_max|flow_FIN_flag_count|flow_SYN_flag_count|flow_RST_flag_count|fwd_PSH_flag_count|bwd_PSH_flag_count|flow_ACK_flag_count|fwd_URG_flag_count|bwd_URG_flag_count|flow_CWR_flag_count|flow_ECE_flag_count|fwd_pkts_payload.min|fwd_pkts_payload.max|fwd_pkts_payload.tot|fwd_pkts_payload.avg|fwd_pkts_payload.std|bwd_pkts_payload.min|bwd_pkts_payload.max|bwd_pkts_payload.tot|bwd_pkts_payload.avg|bwd_pkts_payload.std|flow_pkts_payload.min|flow_pkts_payload.max|flow_pkts_payload.tot|flow_pkts_payload.avg|flow_pkts_payload.std|fwd_iat.min|fwd_iat.max|fwd_iat.tot|fwd_iat.avg|fwd_iat.std|bwd_iat.min|bwd_iat.max|bwd_iat.tot|bwd_iat.avg|bwd_iat.std|flow_iat.min|flow_iat.max|flow_iat.tot|flow_iat.avg|flow_iat.std|payload_bytes_per_second|fwd_subflow_pkts|bwd_subflow_pkts|fwd_subflow_bytes|bwd_subflow_bytes|fwd_bulk_bytes|bwd_bulk_bytes|fwd_bulk_packets|bwd_bulk_packets|fwd_bulk_rate|bwd_bulk_rate|active.min|active.max|active.tot|active.avg|active.std|idle.min|idle.max|idle.tot|idle.avg|idle.std|fwd_init_window_size|bwd_init_window_size|fwd_last_window_size|Attack_type|
++---------+---------+-----+-------+-------------+------------+------------+-----------------+-----------------+----------------+----------------+-----------------+-------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+------------------+------------------+-------------------+------------------+------------------+-------------------+-------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+---------------------+---------------------+---------------------+---------------------+---------------------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+------------+------------+------------+------------+------------+------------------------+----------------+----------------+-----------------+-----------------+--------------+--------------+----------------+----------------+-------------+-------------+----------+----------+----------+----------+----------+--------+--------+--------+--------+--------+--------------------+--------------------+--------------------+-----------+
+|0        |0        |0    |0      |0            |0           |0           |0                |0                |0               |0               |0                |0            |0                  |0                  |0                  |0                  |0                  |0                  |0                  |0                  |0                  |0                 |0                 |0                  |0                 |0                 |0                  |0                  |0                   |0                   |0                   |0                   |0                   |0                   |0                   |0                   |0                   |0                   |0                    |0                    |0                    |0                    |0                    |0          |0          |0          |0          |0          |0          |0          |0          |0          |0          |0           |0           |0           |0           |0           |0                       |0               |0               |0                |0                |0             |0             |0               |0               |0            |0            |0         |0         |0         |0         |0         |0       |0       |0       |0       |0       |0                   |0                   |0                   |0          |
++---------+---------+-----+-------+-------------+------------+------------+-----------------+-----------------+----------------+----------------+-----------------+-------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+-------------------+------------------+------------------+-------------------+------------------+------------------+-------------------+-------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+--------------------+---------------------+---------------------+---------------------+---------------------+---------------------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+------------+------------+------------+------------+------------+------------------------+----------------+----------------+-----------------+-----------------+--------------+--------------+----------------+----------------+-------------+-------------+----------+----------+----------+----------+----------+--------+--------+--------+--------+--------+--------------------+--------------------+--------------------+-----------+
+
+Attack_type labels with leading/trailing spaces: 0
+======================================
+Duplicate Rows
+======================================
+[Stage 18:=====>                                                   (1 + 9) / 10][Stage 18:===========>                                             (2 + 8) / 10]                                                                                Total rows: 123117
+Distinct rows: 117922
+Duplicate rows: 5195
+======================================
+After Removing Duplicates
+======================================
+[Stage 26:===============>                                      (56 + 10) / 200][Stage 26:========================>                             (89 + 10) / 200][Stage 26:================================>                    (124 + 10) / 200][Stage 26:==========================================>          (160 + 10) / 200]                                                                                Rows after cleaning: 117922
+Columns after cleaning: 84
+Rows removed: 5195 (4.22%)
+Rows per Attack_type before and after duplicate removal:
++--------------------------+-----------+----------+------------+-----------+
+|Attack_type               |rows_before|rows_after|rows_removed|pct_removed|
++--------------------------+-----------+----------+------------+-----------+
+|DOS_SYN_Hping             |94659      |90089     |4570        |4.83       |
+|Thing_Speak               |8108       |7654      |454         |5.6        |
+|ARP_poisioning            |7750       |7625      |125         |1.61       |
+|MQTT_Publish              |4146       |4142      |4           |0.1        |
+|NMAP_UDP_SCAN             |2590       |2584      |6           |0.23       |
+|NMAP_XMAS_TREE_SCAN       |2010       |2010      |0           |0.0        |
+|NMAP_OS_DETECTION         |2000       |2000      |0           |0.0        |
+|NMAP_TCP_scan             |1002       |1002      |0           |0.0        |
+|DDOS_Slowloris            |534        |533       |1           |0.19       |
+|Wipro_bulb                |253        |219       |34          |13.44      |
+|Metasploit_Brute_Force_SSH|37         |36        |1           |2.7        |
+|NMAP_FIN_SCAN             |28         |28        |0           |0.0        |
++--------------------------+-----------+----------+------------+-----------+
+
+======================================
+Negative Values
+======================================
+Numeric columns containing negative values: 0
+======================================
+Outliers (IQR Method)
+======================================
+id.resp_p: 27827 outliers
+flow_duration: 18783 outliers
+fwd_pkts_tot: 17268 outliers
+bwd_pkts_tot: 31240 outliers
+fwd_data_pkts_tot: 23700 outliers
+bwd_data_pkts_tot: 17115 outliers
+down_up_ratio: 24828 outliers
+fwd_header_size_tot: 23797 outliers
+fwd_header_size_min: 21816 outliers
+fwd_header_size_max: 23787 outliers
+bwd_header_size_tot: 31993 outliers
+bwd_header_size_min: 30934 outliers
+bwd_header_size_max: 31983 outliers
+flow_FIN_flag_count: 7862 outliers
+flow_SYN_flag_count: 26798 outliers
+flow_RST_flag_count: 26743 outliers
+fwd_PSH_flag_count: 12306 outliers
+bwd_PSH_flag_count: 9759 outliers
+flow_ACK_flag_count: 31932 outliers
+fwd_URG_flag_count: 2006 outliers
+flow_CWR_flag_count: 64 outliers
+flow_ECE_flag_count: 65 outliers
+fwd_pkts_payload.min: 27833 outliers
+fwd_pkts_payload.max: 27833 outliers
+fwd_pkts_payload.tot: 27829 outliers
+fwd_pkts_payload.avg: 27833 outliers
+fwd_pkts_payload.std: 10678 outliers
+bwd_pkts_payload.min: 7357 outliers
+bwd_pkts_payload.max: 17115 outliers
+bwd_pkts_payload.tot: 17115 outliers
+bwd_pkts_payload.avg: 17115 outliers
+bwd_pkts_payload.std: 16365 outliers
+flow_pkts_payload.min: 19984 outliers
+flow_pkts_payload.max: 27601 outliers
+flow_pkts_payload.tot: 27830 outliers
+flow_pkts_payload.avg: 36960 outliers
+flow_pkts_payload.std: 5442 outliers
+fwd_iat.min: 17243 outliers
+fwd_iat.max: 17243 outliers
+fwd_iat.tot: 17243 outliers
+fwd_iat.avg: 17243 outliers
+fwd_iat.std: 10876 outliers
+bwd_iat.min: 16751 outliers
+bwd_iat.max: 16761 outliers
+bwd_iat.tot: 16761 outliers
+bwd_iat.avg: 16761 outliers
+bwd_iat.std: 10435 outliers
+flow_iat.min: 14817 outliers
+flow_iat.max: 18792 outliers
+flow_iat.tot: 18792 outliers
+flow_iat.avg: 18792 outliers
+flow_iat.std: 17222 outliers
+fwd_subflow_pkts: 17122 outliers
+bwd_subflow_pkts: 31219 outliers
+fwd_subflow_bytes: 27830 outliers
+bwd_subflow_bytes: 17115 outliers
+fwd_bulk_bytes: 246 outliers
+bwd_bulk_bytes: 1107 outliers
+fwd_bulk_packets: 246 outliers
+bwd_bulk_packets: 1107 outliers
+fwd_bulk_rate: 246 outliers
+bwd_bulk_rate: 1107 outliers
+active.min: 18518 outliers
+active.max: 18777 outliers
+active.tot: 18777 outliers
+active.avg: 18777 outliers
+active.std: 1672 outliers
+idle.min: 5679 outliers
+idle.max: 5679 outliers
+idle.tot: 5679 outliers
+idle.avg: 5679 outliers
+idle.std: 1000 outliers
+fwd_init_window_size: 27833 outliers
+bwd_init_window_size: 10159 outliers
+fwd_last_window_size: 27833 outliers
+Numeric columns with outliers: 75 of 81 (outliers are kept, see T3)
+======================================
+Data Integration - attack_family Lookup Table
+======================================
+attack_family lookup table (12 rows):
++--------------------------+----------------------------+-------------+
+|Attack_type               |attack_family               |traffic_class|
++--------------------------+----------------------------+-------------+
+|MQTT_Publish              |IoT device traffic          |Normal       |
+|Thing_Speak               |IoT device traffic          |Normal       |
+|Wipro_bulb                |IoT device traffic          |Normal       |
+|DOS_SYN_Hping             |Denial of service (DoS/DDoS)|Attack       |
+|DDOS_Slowloris            |Denial of service (DoS/DDoS)|Attack       |
+|NMAP_UDP_SCAN             |Reconnaissance              |Attack       |
+|NMAP_XMAS_TREE_SCAN       |Reconnaissance              |Attack       |
+|NMAP_OS_DETECTION         |Reconnaissance              |Attack       |
+|NMAP_TCP_scan             |Reconnaissance              |Attack       |
+|NMAP_FIN_SCAN             |Reconnaissance              |Attack       |
+|Metasploit_Brute_Force_SSH|Brute force                 |Attack       |
+|ARP_poisioning            |Spoofing (man-in-the-middle)|Attack       |
++--------------------------+----------------------------+-------------+
+
+Labels in the data but not in the mapping: none
+Labels in the mapping but not in the data: none
+Rows before join: 117922
+Rows after join:  117922
+Columns before join: 84
+Columns after join:  86
+Flows per traffic class and attack family:
++-------------+----------------------------+-----+
+|traffic_class|attack_family               |count|
++-------------+----------------------------+-----+
+|Attack       |Denial of service (DoS/DDoS)|90622|
+|Normal       |IoT device traffic          |12015|
+|Attack       |Spoofing (man-in-the-middle)|7625 |
+|Attack       |Reconnaissance              |7624 |
+|Attack       |Brute force                 |36   |
++-------------+----------------------------+-----+
+
+Integrated schema:
+root
+ |-- Attack_type: string (nullable = true)
+ |-- id.orig_p: integer (nullable = true)
+ |-- id.resp_p: integer (nullable = true)
+ |-- proto: string (nullable = true)
+ |-- service: string (nullable = true)
+ |-- flow_duration: double (nullable = true)
+ |-- fwd_pkts_tot: integer (nullable = true)
+ |-- bwd_pkts_tot: integer (nullable = true)
+ |-- fwd_data_pkts_tot: integer (nullable = true)
+ |-- bwd_data_pkts_tot: integer (nullable = true)
+ |-- fwd_pkts_per_sec: double (nullable = true)
+ |-- bwd_pkts_per_sec: double (nullable = true)
+ |-- flow_pkts_per_sec: double (nullable = true)
+ |-- down_up_ratio: double (nullable = true)
+ |-- fwd_header_size_tot: integer (nullable = true)
+ |-- fwd_header_size_min: integer (nullable = true)
+ |-- fwd_header_size_max: integer (nullable = true)
+ |-- bwd_header_size_tot: integer (nullable = true)
+ |-- bwd_header_size_min: integer (nullable = true)
+ |-- bwd_header_size_max: integer (nullable = true)
+ |-- flow_FIN_flag_count: integer (nullable = true)
+ |-- flow_SYN_flag_count: integer (nullable = true)
+ |-- flow_RST_flag_count: integer (nullable = true)
+ |-- fwd_PSH_flag_count: integer (nullable = true)
+ |-- bwd_PSH_flag_count: integer (nullable = true)
+ |-- flow_ACK_flag_count: integer (nullable = true)
+ |-- fwd_URG_flag_count: integer (nullable = true)
+ |-- bwd_URG_flag_count: integer (nullable = true)
+ |-- flow_CWR_flag_count: integer (nullable = true)
+ |-- flow_ECE_flag_count: integer (nullable = true)
+ |-- fwd_pkts_payload.min: double (nullable = true)
+ |-- fwd_pkts_payload.max: double (nullable = true)
+ |-- fwd_pkts_payload.tot: double (nullable = true)
+ |-- fwd_pkts_payload.avg: double (nullable = true)
+ |-- fwd_pkts_payload.std: double (nullable = true)
+ |-- bwd_pkts_payload.min: double (nullable = true)
+ |-- bwd_pkts_payload.max: double (nullable = true)
+ |-- bwd_pkts_payload.tot: double (nullable = true)
+ |-- bwd_pkts_payload.avg: double (nullable = true)
+ |-- bwd_pkts_payload.std: double (nullable = true)
+ |-- flow_pkts_payload.min: double (nullable = true)
+ |-- flow_pkts_payload.max: double (nullable = true)
+ |-- flow_pkts_payload.tot: double (nullable = true)
+ |-- flow_pkts_payload.avg: double (nullable = true)
+ |-- flow_pkts_payload.std: double (nullable = true)
+ |-- fwd_iat.min: double (nullable = true)
+ |-- fwd_iat.max: double (nullable = true)
+ |-- fwd_iat.tot: double (nullable = true)
+ |-- fwd_iat.avg: double (nullable = true)
+ |-- fwd_iat.std: double (nullable = true)
+ |-- bwd_iat.min: double (nullable = true)
+ |-- bwd_iat.max: double (nullable = true)
+ |-- bwd_iat.tot: double (nullable = true)
+ |-- bwd_iat.avg: double (nullable = true)
+ |-- bwd_iat.std: double (nullable = true)
+ |-- flow_iat.min: double (nullable = true)
+ |-- flow_iat.max: double (nullable = true)
+ |-- flow_iat.tot: double (nullable = true)
+ |-- flow_iat.avg: double (nullable = true)
+ |-- flow_iat.std: double (nullable = true)
+ |-- payload_bytes_per_second: double (nullable = true)
+ |-- fwd_subflow_pkts: double (nullable = true)
+ |-- bwd_subflow_pkts: double (nullable = true)
+ |-- fwd_subflow_bytes: double (nullable = true)
+ |-- bwd_subflow_bytes: double (nullable = true)
+ |-- fwd_bulk_bytes: double (nullable = true)
+ |-- bwd_bulk_bytes: double (nullable = true)
+ |-- fwd_bulk_packets: double (nullable = true)
+ |-- bwd_bulk_packets: double (nullable = true)
+ |-- fwd_bulk_rate: double (nullable = true)
+ |-- bwd_bulk_rate: double (nullable = true)
+ |-- active.min: double (nullable = true)
+ |-- active.max: double (nullable = true)
+ |-- active.tot: double (nullable = true)
+ |-- active.avg: double (nullable = true)
+ |-- active.std: double (nullable = true)
+ |-- idle.min: double (nullable = true)
+ |-- idle.max: double (nullable = true)
+ |-- idle.tot: double (nullable = true)
+ |-- idle.avg: double (nullable = true)
+ |-- idle.std: double (nullable = true)
+ |-- fwd_init_window_size: integer (nullable = true)
+ |-- bwd_init_window_size: integer (nullable = true)
+ |-- fwd_last_window_size: integer (nullable = true)
+ |-- attack_family: string (nullable = true)
+ |-- traffic_class: string (nullable = true)
+
+======================================
+Data Reduction - Constant Features
+======================================
+[Stage 1306:=====>                                              (23 + 10) / 200][Stage 1306:==========>                                         (40 + 10) / 200][Stage 1306:===============>                                    (58 + 10) / 200][Stage 1306:==================>                                 (73 + 10) / 200][Stage 1306:========================>                           (93 + 10) / 200][Stage 1306:==========================>                        (105 + 10) / 200][Stage 1306:==============================>                    (118 + 10) / 200][Stage 1306:==================================>                (137 + 10) / 200][Stage 1306:======================================>            (152 + 10) / 200][Stage 1306:===========================================>       (171 + 10) / 200][Stage 1306:==============================================>    (183 + 10) / 200]                                                                                [Stage 1315:=================================>                 (130 + 10) / 200][Stage 1315:=======================================>           (155 + 10) / 200]                                                                                [Stage 1342:=======================>                            (91 + 10) / 200][Stage 1342:===============================>                   (124 + 10) / 200][Stage 1342:=======================================>           (154 + 10) / 200][Stage 1342:==================================================> (193 + 7) / 200]                                                                                [Stage 1360:================================================>  (190 + 10) / 200]                                                                                [Stage 1378:=====================================>             (146 + 10) / 200]                                                                                [Stage 1387:==========================>                        (103 + 10) / 200][Stage 1387:===================================>               (140 + 11) / 200][Stage 1387:============================================>      (174 + 10) / 200]                                                                                [Stage 1396:========================>                           (94 + 10) / 200][Stage 1396:================================>                  (129 + 11) / 200][Stage 1396:========================================>          (159 + 10) / 200]                                                                                [Stage 1405:==================>                                 (71 + 10) / 200][Stage 1405:=========================>                         (101 + 10) / 200][Stage 1405:================================>                  (129 + 10) / 200][Stage 1405:=======================================>           (154 + 10) / 200][Stage 1405:================================================>  (190 + 10) / 200]                                                                                [Stage 1450:============================================>      (174 + 10) / 200]                                                                                [Stage 1486:==================================================> (194 + 6) / 200]                                                                                [Stage 1576:======================================>            (150 + 11) / 200]                                                                                [Stage 1585:===================================>               (138 + 10) / 200][Stage 1585:===================================================>(199 + 1) / 200]                                                                                [Stage 1594:===============================================>   (185 + 10) / 200]                                                                                [Stage 1621:===========================>                       (106 + 10) / 200][Stage 1621:=======================================>           (154 + 10) / 200]                                                                                [Stage 1630:============================================>      (173 + 10) / 200]                                                                                [Stage 1639:================================================>  (189 + 10) / 200]                                                                                [Stage 1666:==============================================>    (184 + 10) / 200]                                                                                [Stage 1675:====================================>              (144 + 11) / 200][Stage 1675:==================================================> (196 + 4) / 200]                                                                                [Stage 1684:===================>                                (75 + 10) / 200][Stage 1684:===============================>                   (123 + 11) / 200][Stage 1684:====================================>              (143 + 10) / 200][Stage 1684:======================================>            (152 + 10) / 200][Stage 1684:=============================================>     (177 + 10) / 200]                                                                                [Stage 1693:===============================>                   (122 + 10) / 200][Stage 1693:=========================================>         (163 + 10) / 200][Stage 1693:=================================================>  (192 + 8) / 200]                                                                                [Stage 1702:=====================================>             (147 + 10) / 200][Stage 1702:==========================================>        (166 + 10) / 200]                                                                                [Stage 1711:======================>                             (86 + 10) / 200][Stage 1711:==============================>                    (121 + 10) / 200][Stage 1711:========================================>          (157 + 10) / 200][Stage 1711:=================================================>  (192 + 8) / 200]                                                                                [Stage 1720:============================>                      (110 + 10) / 200][Stage 1720:=====================================>             (148 + 10) / 200][Stage 1720:==============================================>    (184 + 10) / 200]                                                                                [Stage 1729:==========================>                        (103 + 10) / 200][Stage 1729:===================================>               (141 + 10) / 200][Stage 1729:============================================>      (173 + 10) / 200]                                                                                [Stage 1738:=========================>                          (97 + 10) / 200][Stage 1738:=====================================>             (147 + 12) / 200]                                                                                [Stage 1747:===========================>                       (108 + 10) / 200][Stage 1747:=====================================>             (148 + 10) / 200][Stage 1747:==================================================> (193 + 7) / 200]                                                                                [Stage 1756:================>                                   (65 + 10) / 200][Stage 1756:===========================>                       (106 + 10) / 200][Stage 1756:====================================>              (142 + 10) / 200][Stage 1756:=============================================>     (177 + 10) / 200]                                                                                [Stage 1765:======================>                             (87 + 10) / 200][Stage 1765:===============================>                   (122 + 11) / 200][Stage 1765:=========================================>         (162 + 10) / 200]                                                                                [Stage 1774:=========================>                         (101 + 10) / 200][Stage 1774:====================================>              (142 + 10) / 200][Stage 1774:==============================================>    (182 + 10) / 200]                                                                                [Stage 1783:=====================================>             (147 + 10) / 200]                                                                                [Stage 1792:===================>                                (74 + 10) / 200][Stage 1792:===========================>                       (108 + 10) / 200][Stage 1792:=====================================>             (147 + 10) / 200][Stage 1792:=============================================>     (180 + 12) / 200]                                                                                [Stage 1801:============>                                       (47 + 10) / 200][Stage 1801:====================>                               (79 + 10) / 200][Stage 1801:============================>                      (110 + 10) / 200][Stage 1801:====================================>              (142 + 10) / 200][Stage 1801:==========================================>        (167 + 10) / 200]                                                                                [Stage 1810:====================>                               (80 + 10) / 200][Stage 1810:============================>                      (110 + 10) / 200][Stage 1810:================================>                  (127 + 11) / 200][Stage 1810:=======================================>           (154 + 10) / 200][Stage 1810:==============================================>    (182 + 10) / 200]                                                                                [Stage 1819:==================>                                 (73 + 10) / 200][Stage 1819:===========================>                       (107 + 11) / 200][Stage 1819:===================================>               (140 + 11) / 200][Stage 1819:===========================================>       (171 + 10) / 200]                                                                                [Stage 1828:=====================>                              (84 + 10) / 200][Stage 1828:===============================>                   (124 + 10) / 200][Stage 1828:==========================================>        (166 + 10) / 200]                                                                                [Stage 1837:====================>                               (78 + 10) / 200][Stage 1837:=============================>                     (114 + 10) / 200][Stage 1837:=====================================>             (149 + 10) / 200][Stage 1837:==============================================>    (184 + 10) / 200]                                                                                [Stage 1864:========================================>          (157 + 10) / 200]                                                                                [Stage 1873:==========================================>        (168 + 11) / 200]                                                                                [Stage 1936:===============>                                    (61 + 10) / 200][Stage 1936:=====================>                              (82 + 12) / 200][Stage 1936:=============================>                     (115 + 10) / 200][Stage 1936:==================================>                (137 + 10) / 200][Stage 1936:===========================================>       (170 + 10) / 200]                                                                                [Stage 1945:===================>                                (74 + 10) / 200][Stage 1945:===========================>                       (108 + 11) / 200][Stage 1945:====================================>              (142 + 10) / 200][Stage 1945:============================================>      (174 + 11) / 200]                                                                                [Stage 1954:======================>                             (86 + 10) / 200][Stage 1954:===============================>                   (125 + 10) / 200][Stage 1954:========================================>          (158 + 10) / 200][Stage 1954:================================================>  (190 + 10) / 200]                                                                                [Stage 1963:====================>                               (80 + 10) / 200][Stage 1963:=============================>                     (114 + 10) / 200][Stage 1963:=====================================>             (149 + 10) / 200][Stage 1963:==============================================>    (183 + 10) / 200]                                                                                [Stage 1981:================================================>  (189 + 10) / 200]                                                                                Number of features before reduction: 83
+Number of constant features found: 1
+Constant features:
+bwd_URG_flag_count
+======================================
+After Constant Feature Removal
+======================================
+Rows after reduction: 117922 (unchanged, only columns are removed)
+Columns after reduction: 85
+Features removed: 1 (1.2% of the features)
+======================================
+Data Reduction - Correlation Analysis
+======================================
+Numeric features used for correlation: 80
+[Stage 2060:==================================>                (136 + 10) / 200]                                                                                [Stage 2066:>                                                    (0 + 10) / 200][Stage 2066:====================>                               (77 + 13) / 200]                                                                                Number of highly correlated pairs: 52
+flow_duration <-> flow_iat.tot : 1.0000
+bwd_pkts_per_sec <-> flow_pkts_per_sec : 1.0000
+fwd_pkts_per_sec <-> flow_pkts_per_sec : 1.0000
+fwd_pkts_per_sec <-> bwd_pkts_per_sec : 1.0000
+bwd_bulk_bytes <-> bwd_bulk_packets : 0.9998
+flow_iat.max <-> idle.max : 0.9997
+fwd_iat.tot <-> flow_iat.tot : 0.9997
+flow_duration <-> fwd_iat.tot : 0.9997
+fwd_iat.max <-> flow_iat.max : 0.9966
+flow_duration <-> idle.tot : 0.9964
+flow_iat.tot <-> idle.tot : 0.9964
+fwd_iat.max <-> idle.max : 0.9964
+fwd_iat.tot <-> idle.tot : 0.9961
+idle.max <-> idle.avg : 0.9951
+flow_iat.max <-> idle.avg : 0.9948
+bwd_pkts_payload.tot <-> flow_pkts_payload.tot : 0.9939
+bwd_pkts_tot <-> bwd_data_pkts_tot : 0.9930
+bwd_data_pkts_tot <-> flow_pkts_payload.tot : 0.9929
+idle.min <-> idle.avg : 0.9928
+fwd_iat.max <-> idle.avg : 0.9922
+bwd_data_pkts_tot <-> bwd_pkts_payload.tot : 0.9922
+bwd_pkts_tot <-> bwd_header_size_tot : 0.9853
+bwd_pkts_per_sec <-> payload_bytes_per_second : 0.9836
+flow_pkts_per_sec <-> payload_bytes_per_second : 0.9836
+fwd_pkts_per_sec <-> payload_bytes_per_second : 0.9836
+bwd_pkts_tot <-> flow_pkts_payload.tot : 0.9835
+flow_iat.max <-> flow_iat.std : 0.9815
+flow_iat.std <-> idle.max : 0.9812
+fwd_iat.max <-> flow_iat.std : 0.9804
+flow_iat.std <-> idle.avg : 0.9801
+idle.min <-> idle.max : 0.9781
+flow_iat.max <-> idle.min : 0.9778
+bwd_header_size_tot <-> flow_ACK_flag_count : 0.9774
+bwd_data_pkts_tot <-> bwd_header_size_tot : 0.9772
+bwd_subflow_pkts <-> bwd_subflow_bytes : 0.9767
+fwd_bulk_bytes <-> fwd_bulk_packets : 0.9766
+fwd_iat.max <-> idle.min : 0.9759
+bwd_pkts_tot <-> bwd_pkts_payload.tot : 0.9756
+bwd_header_size_tot <-> flow_pkts_payload.tot : 0.9743
+bwd_pkts_payload.max <-> bwd_pkts_payload.std : 0.9742
+bwd_pkts_payload.max <-> flow_pkts_payload.max : 0.9722
+fwd_iat.max <-> fwd_iat.std : 0.9722
+fwd_iat.std <-> flow_iat.std : 0.9718
+fwd_iat.std <-> flow_iat.max : 0.9689
+bwd_header_size_tot <-> bwd_pkts_payload.tot : 0.9688
+fwd_iat.std <-> idle.max : 0.9687
+fwd_iat.std <-> idle.avg : 0.9679
+bwd_header_size_min <-> bwd_header_size_max : 0.9674
+flow_iat.std <-> idle.min : 0.9671
+bwd_pkts_tot <-> flow_ACK_flag_count : 0.9580
+fwd_iat.std <-> idle.min : 0.9551
+active.max <-> active.std : 0.9550
+Flag threshold: |r| >= 0.95   Drop threshold: |r| >= 0.99
+Check: strongest correlation of each removed feature with a kept feature
+  flow_iat.tot             kept partner: flow_duration            r = 1.0000  OK
+  fwd_iat.tot              kept partner: flow_duration            r = 0.9997  OK
+  idle.tot                 kept partner: flow_duration            r = 0.9964  OK
+  fwd_pkts_per_sec         kept partner: flow_pkts_per_sec        r = 1.0000  OK
+  bwd_pkts_per_sec         kept partner: flow_pkts_per_sec        r = 1.0000  OK
+  bwd_bulk_packets         kept partner: bwd_bulk_bytes           r = 0.9998  OK
+  fwd_iat.max              kept partner: flow_iat.max             r = 0.9966  OK
+  idle.max                 kept partner: flow_iat.max             r = 0.9997  OK
+  idle.avg                 kept partner: flow_iat.max             r = 0.9948  OK
+  bwd_data_pkts_tot        kept partner: bwd_pkts_tot             r = 0.9930  OK
+  bwd_pkts_payload.tot     kept partner: flow_pkts_payload.tot    r = 0.9939  OK
+Removed features below the drop threshold: 0
+======================================
+After Correlation-Based Reduction
+======================================
+Rows after correlation reduction: 117922 (unchanged, only columns are removed)
+Columns after correlation reduction: 74
+Correlation-based features removed: 11 (13.4% of the remaining features)
+Removed correlated features:
+flow_iat.tot
+fwd_iat.tot
+idle.tot
+fwd_pkts_per_sec
+bwd_pkts_per_sec
+bwd_bulk_packets
+fwd_iat.max
+idle.max
+idle.avg
+bwd_data_pkts_tot
+bwd_pkts_payload.tot
+Final predictive features: 71
+Total feature reduction: 83 -> 71 features
+======================================
+Transformation T1 - Data Types and Formats
+======================================
+Categorical (string) columns: Attack_type, proto, service, attack_family, traffic_class
+proto values:
++-----+------+
+|proto|count |
++-----+------+
+|tcp  |105592|
+|udp  |12296 |
+|icmp |34    |
++-----+------+
+
+service values:
++-------+-----+
+|service|count|
++-------+-----+
+|-      |98199|
+|dns    |9444 |
+|mqtt   |4132 |
+|http   |3289 |
+|ssl    |2656 |
+|ntp    |115  |
+|dhcp   |29   |
+|ssh    |28   |
+|irc    |28   |
+|radius |2    |
++-------+-----+
+
+[Stage 2085:==============================================>    (183 + 10) / 200]                                                                                Rows with service '-' recoded as 'unknown': 98199
+Numeric columns cast from integer/long to double: 23
+======================================
+Transformation T2 - Feature Engineering
+======================================
+Attack_type classes:
++--------------------------+----------------------------+-------------+-----+
+|Attack_type               |attack_family               |traffic_class|count|
++--------------------------+----------------------------+-------------+-----+
+|DOS_SYN_Hping             |Denial of service (DoS/DDoS)|Attack       |90089|
+|Thing_Speak               |IoT device traffic          |Normal       |7654 |
+|ARP_poisioning            |Spoofing (man-in-the-middle)|Attack       |7625 |
+|MQTT_Publish              |IoT device traffic          |Normal       |4142 |
+|NMAP_UDP_SCAN             |Reconnaissance              |Attack       |2584 |
+|NMAP_XMAS_TREE_SCAN       |Reconnaissance              |Attack       |2010 |
+|NMAP_OS_DETECTION         |Reconnaissance              |Attack       |2000 |
+|NMAP_TCP_scan             |Reconnaissance              |Attack       |1002 |
+|DDOS_Slowloris            |Denial of service (DoS/DDoS)|Attack       |533  |
+|Wipro_bulb                |IoT device traffic          |Normal       |219  |
+|Metasploit_Brute_Force_SSH|Brute force                 |Attack       |36   |
+|NMAP_FIN_SCAN             |Reconnaissance              |Attack       |28   |
++--------------------------+----------------------------+-------------+-----+
+
+Normal vs attack rows:
++---------+------+
+|is_attack|count |
++---------+------+
+|0.0      |12015 |
+|1.0      |105907|
++---------+------+
+
+Engineered features: orig_port_type, resp_port_type, total_pkts, fwd_pkt_ratio, syn_flag_ratio, rst_flag_ratio, is_attack
+Raw port columns replaced by port categories: id.orig_p, id.resp_p
+======================================
+Transformation T3 - Log Transformation
+======================================
+[Stage 2102:>                                                    (0 + 10) / 200][Stage 2102:==>                                                 (10 + 10) / 200][Stage 2102:====>                                               (17 + 10) / 200][Stage 2102:=====>                                              (20 + 10) / 200][Stage 2102:=======>                                            (28 + 10) / 200][Stage 2102:========>                                           (31 + 10) / 200][Stage 2102:=========>                                          (35 + 10) / 200][Stage 2102:==========>                                         (42 + 10) / 200][Stage 2102:============>                                       (49 + 10) / 200][Stage 2102:=============>                                      (53 + 10) / 200][Stage 2102:===============>                                    (61 + 10) / 200][Stage 2102:================>                                   (63 + 10) / 200][Stage 2102:==================>                                 (72 + 10) / 200][Stage 2102:==================>                                 (73 + 10) / 200][Stage 2102:=====================>                              (83 + 10) / 200][Stage 2102:======================>                             (86 + 10) / 200][Stage 2102:========================>                           (93 + 10) / 200][Stage 2102:========================>                           (95 + 10) / 200][Stage 2102:==========================>                        (104 + 10) / 200][Stage 2102:===========================>                       (106 + 10) / 200][Stage 2102:=============================>                     (114 + 10) / 200][Stage 2102:===============================>                   (122 + 10) / 200][Stage 2102:===============================>                   (124 + 10) / 200][Stage 2102:=================================>                 (132 + 10) / 200][Stage 2102:==================================>                (134 + 10) / 200][Stage 2102:====================================>              (143 + 10) / 200][Stage 2102:====================================>              (144 + 10) / 200][Stage 2102:=====================================>             (148 + 10) / 200][Stage 2102:=======================================>           (154 + 10) / 200][Stage 2102:=========================================>         (163 + 10) / 200][Stage 2102:=========================================>         (164 + 10) / 200][Stage 2102:===========================================>       (170 + 10) / 200][Stage 2102:============================================>      (174 + 10) / 200][Stage 2102:============================================>      (176 + 10) / 200][Stage 2102:==============================================>    (183 + 10) / 200][Stage 2102:===============================================>   (187 + 10) / 200][Stage 2102:==================================================> (194 + 6) / 200]                                                                                Features log-transformed: 61 of 71 numeric features
+  flow_duration                       skewness before = 128.39
+  fwd_pkts_tot                        skewness before = 125.38
+  bwd_pkts_tot                        skewness before = 244.79
+  fwd_data_pkts_tot                   skewness before = 166.69
+  fwd_header_size_tot                 skewness before = 99.41
+  fwd_header_size_max                 skewness before = 1.25
+  bwd_header_size_tot                 skewness before = 263.44
+  flow_FIN_flag_count                 skewness before = 5.12
+  fwd_PSH_flag_count                  skewness before = 120.90
+  bwd_PSH_flag_count                  skewness before = 147.78
+  flow_ACK_flag_count                 skewness before = 210.42
+  fwd_URG_flag_count                  skewness before = 7.47
+  flow_CWR_flag_count                 skewness before = 49.88
+  flow_ECE_flag_count                 skewness before = 60.40
+  fwd_pkts_payload.max                skewness before = 7.24
+  fwd_pkts_payload.tot                skewness before = 109.21
+  fwd_pkts_payload.avg                skewness before = 1.61
+  fwd_pkts_payload.std                skewness before = 9.11
+  bwd_pkts_payload.min                skewness before = 10.69
+  bwd_pkts_payload.max                skewness before = 5.95
+  bwd_pkts_payload.avg                skewness before = 7.03
+  bwd_pkts_payload.std                skewness before = 5.48
+  flow_pkts_payload.min               skewness before = 3.53
+  flow_pkts_payload.max               skewness before = 5.97
+  flow_pkts_payload.tot               skewness before = 266.36
+  flow_pkts_payload.avg               skewness before = 6.40
+  flow_pkts_payload.std               skewness before = 4.16
+  fwd_iat.min                         skewness before = 233.83
+  fwd_iat.avg                         skewness before = 79.83
+  fwd_iat.std                         skewness before = 12.33
+  bwd_iat.min                         skewness before = 146.45
+  bwd_iat.max                         skewness before = 26.87
+  bwd_iat.tot                         skewness before = 166.41
+  bwd_iat.avg                         skewness before = 57.44
+  bwd_iat.std                         skewness before = 51.02
+  flow_iat.min                        skewness before = 134.00
+  flow_iat.max                        skewness before = 7.60
+  flow_iat.avg                        skewness before = 25.70
+  flow_iat.std                        skewness before = 11.92
+  payload_bytes_per_second            skewness before = 1.01
+  fwd_subflow_pkts                    skewness before = 30.76
+  bwd_subflow_pkts                    skewness before = 186.96
+  fwd_subflow_bytes                   skewness before = 66.59
+  bwd_subflow_bytes                   skewness before = 223.51
+  fwd_bulk_bytes                      skewness before = 211.33
+  bwd_bulk_bytes                      skewness before = 333.23
+  fwd_bulk_packets                    skewness before = 191.31
+  fwd_bulk_rate                       skewness before = 104.47
+  bwd_bulk_rate                       skewness before = 18.52
+  active.min                          skewness before = 215.39
+  active.max                          skewness before = 230.45
+  active.tot                          skewness before = 183.97
+  active.avg                          skewness before = 208.79
+  active.std                          skewness before = 282.56
+  idle.min                            skewness before = 7.24
+  idle.std                            skewness before = 54.79
+  fwd_init_window_size                skewness before = 2.75
+  bwd_init_window_size                skewness before = 4.21
+  fwd_last_window_size                skewness before = 10.06
+  total_pkts                          skewness before = 163.77
+  fwd_pkt_ratio                       skewness before = 2.16
+[Stage 2107:==>                                                 (10 + 10) / 200][Stage 2107:=====>                                              (20 + 10) / 200][Stage 2107:=======>                                            (30 + 10) / 200][Stage 2107:==========>                                         (40 + 10) / 200][Stage 2107:==========>                                         (42 + 10) / 200][Stage 2107:=============>                                      (51 + 10) / 200][Stage 2107:==============>                                     (55 + 10) / 200][Stage 2107:===============>                                    (61 + 10) / 200][Stage 2107:==================>                                 (71 + 10) / 200][Stage 2107:==================>                                 (72 + 10) / 200][Stage 2107:=====================>                              (81 + 10) / 200][Stage 2107:=======================>                            (90 + 10) / 200][Stage 2107:=======================>                            (92 + 10) / 200][Stage 2107:========================>                           (96 + 10) / 200][Stage 2107:=========================>                         (101 + 10) / 200][Stage 2107:============================>                      (110 + 10) / 200][Stage 2107:=============================>                     (114 + 10) / 200][Stage 2107:==============================>                    (120 + 11) / 200][Stage 2107:================================>                  (128 + 10) / 200][Stage 2107:=================================>                 (130 + 10) / 200][Stage 2107:===================================>               (138 + 10) / 200][Stage 2107:=====================================>             (146 + 10) / 200][Stage 2107:=======================================>           (154 + 11) / 200][Stage 2107:=========================================>         (161 + 11) / 200][Stage 2107:===========================================>       (169 + 10) / 200][Stage 2107:============================================>      (175 + 10) / 200][Stage 2107:=============================================>     (179 + 10) / 200][Stage 2107:===============================================>   (185 + 10) / 200][Stage 2107:=================================================>  (192 + 8) / 200]                                                                                Skewness after log transformation:
+  flow_duration                       skewness after  = 4.33
+  fwd_pkts_tot                        skewness after  = 3.32
+  bwd_pkts_tot                        skewness after  = 2.40
+  fwd_data_pkts_tot                   skewness after  = 3.16
+  fwd_header_size_tot                 skewness after  = 2.72
+  fwd_header_size_max                 skewness after  = -0.77
+  bwd_header_size_tot                 skewness after  = -0.51
+  flow_FIN_flag_count                 skewness after  = 3.82
+  fwd_PSH_flag_count                  skewness after  = 3.43
+  bwd_PSH_flag_count                  skewness after  = 4.02
+  flow_ACK_flag_count                 skewness after  = 2.45
+  fwd_URG_flag_count                  skewness after  = 7.47
+  flow_CWR_flag_count                 skewness after  = 45.69
+  flow_ECE_flag_count                 skewness after  = 47.48
+  fwd_pkts_payload.max                skewness after  = -2.78
+  fwd_pkts_payload.tot                skewness after  = -2.46
+  fwd_pkts_payload.avg                skewness after  = -2.67
+  fwd_pkts_payload.std                skewness after  = 3.31
+  bwd_pkts_payload.min                skewness after  = 3.74
+  bwd_pkts_payload.max                skewness after  = 2.41
+  bwd_pkts_payload.avg                skewness after  = 2.47
+  bwd_pkts_payload.std                skewness after  = 2.79
+  flow_pkts_payload.min               skewness after  = 1.84
+  flow_pkts_payload.max               skewness after  = -2.44
+  flow_pkts_payload.tot               skewness after  = -1.22
+  flow_pkts_payload.avg               skewness after  = -2.62
+  flow_pkts_payload.std               skewness after  = -1.41
+  fwd_iat.min                         skewness after  = 2.99
+  fwd_iat.avg                         skewness after  = 2.59
+  fwd_iat.std                         skewness after  = 3.00
+  bwd_iat.min                         skewness after  = 2.88
+  bwd_iat.max                         skewness after  = 2.36
+  bwd_iat.tot                         skewness after  = 2.38
+  bwd_iat.avg                         skewness after  = 2.30
+  bwd_iat.std                         skewness after  = 2.99
+  flow_iat.min                        skewness after  = 2.77
+  flow_iat.max                        skewness after  = 2.26
+  flow_iat.avg                        skewness after  = 2.18
+  flow_iat.std                        skewness after  = 2.36
+  payload_bytes_per_second            skewness after  = -1.01
+  fwd_subflow_pkts                    skewness after  = 3.58
+  bwd_subflow_pkts                    skewness after  = 1.93
+  fwd_subflow_bytes                   skewness after  = -2.67
+  bwd_subflow_bytes                   skewness after  = 2.63
+  fwd_bulk_bytes                      skewness after  = 22.83
+  bwd_bulk_bytes                      skewness after  = 10.38
+  fwd_bulk_packets                    skewness after  = 24.93
+  fwd_bulk_rate                       skewness after  = 23.20
+  bwd_bulk_rate                       skewness after  = 10.46
+  active.min                          skewness after  = 2.11
+  active.max                          skewness after  = 2.09
+  active.tot                          skewness after  = 2.09
+  active.avg                          skewness after  = 2.08
+  active.std                          skewness after  = 8.53
+  idle.min                            skewness after  = 4.24
+  idle.std                            skewness after  = 11.02
+  fwd_init_window_size                skewness after  = 1.09
+  bwd_init_window_size                skewness after  = 2.97
+  fwd_last_window_size                skewness after  = -0.44
+  total_pkts                          skewness after  = 2.95
+  fwd_pkt_ratio                       skewness after  = 2.11
+======================================
+Transformation T4 - Categorical Encoding
+======================================
+proto categories (3): 0=tcp, 1=udp, 2=icmp
+service categories (10): 0=unknown, 1=dns, 2=mqtt, 3=http, 4=ssl, 5=ntp, 6=dhcp, 7=irc, 8=ssh, 9=radius
+orig_port_type categories (3): 0=registered, 1=dynamic, 2=well_known
+resp_port_type categories (3): 0=well_known, 1=registered, 2=dynamic
+Attack_type -> label mapping:
+  0 = DOS_SYN_Hping
+  1 = Thing_Speak
+  2 = ARP_poisioning
+  3 = MQTT_Publish
+  4 = NMAP_UDP_SCAN
+  5 = NMAP_XMAS_TREE_SCAN
+  6 = NMAP_OS_DETECTION
+  7 = NMAP_TCP_scan
+  8 = DDOS_Slowloris
+  9 = Wipro_bulb
+  10 = Metasploit_Brute_Force_SSH
+  11 = NMAP_FIN_SCAN
+======================================
+Transformation T5 - Standardization (Z-score)
+======================================
+[Stage 2157:========================================>          (157 + 10) / 200][Stage 2157:=============================================>     (177 + 11) / 200][Stage 2159:==>                                                 (10 + 10) / 200][Stage 2159:====>                                               (17 + 10) / 200][Stage 2159:=====>                                              (20 + 10) / 200][Stage 2159:=======>                                            (30 + 10) / 200][Stage 2159:==========>                                         (40 + 10) / 200][Stage 2159:=============>                                      (50 + 10) / 200][Stage 2159:=============>                                      (52 + 10) / 200][Stage 2159:================>                                   (62 + 10) / 200][Stage 2159:==================>                                 (71 + 10) / 200][Stage 2159:====================>                               (80 + 10) / 200][Stage 2159:=======================>                            (90 + 10) / 200][Stage 2159:========================>                           (93 + 10) / 200][Stage 2159:=========================>                         (100 + 10) / 200][Stage 2159:===========================>                       (106 + 10) / 200][Stage 2159:=============================>                     (114 + 10) / 200][Stage 2159:==============================>                    (121 + 11) / 200][Stage 2159:=================================>                 (131 + 10) / 200][Stage 2159:==================================>                (135 + 11) / 200][Stage 2159:====================================>              (144 + 10) / 200][Stage 2159:=======================================>           (154 + 10) / 200][Stage 2159:========================================>          (160 + 10) / 200][Stage 2159:=========================================>         (164 + 10) / 200][Stage 2159:============================================>      (174 + 10) / 200][Stage 2159:============================================>      (176 + 10) / 200][Stage 2159:==============================================>    (184 + 10) / 200][Stage 2159:=================================================>  (192 + 8) / 200]                                                                                Features standardized: 71
+  flow_duration        before: mean=0.2117 std=0.8228  |  after: mean=-0.0000 std=1.0000
+  total_pkts           before: mean=1.2445 std=0.5858  |  after: mean=-0.0000 std=1.0000
+  fwd_pkt_ratio        before: mean=0.4452 std=0.0948  |  after: mean=0.0000 std=1.0000
+======================================
+After Data Transformation
+======================================
+Rows after transformation: 117922
+Columns before transformation: 74
+Columns after transformation: 84
+Final schema:
+root
+ |-- Attack_type: string (nullable = true)
+ |-- proto: string (nullable = true)
+ |-- service: string (nullable = true)
+ |-- flow_duration: double (nullable = true)
+ |-- fwd_pkts_tot: double (nullable = true)
+ |-- bwd_pkts_tot: double (nullable = true)
+ |-- fwd_data_pkts_tot: double (nullable = true)
+ |-- flow_pkts_per_sec: double (nullable = true)
+ |-- down_up_ratio: double (nullable = true)
+ |-- fwd_header_size_tot: double (nullable = true)
+ |-- fwd_header_size_min: double (nullable = true)
+ |-- fwd_header_size_max: double (nullable = true)
+ |-- bwd_header_size_tot: double (nullable = true)
+ |-- bwd_header_size_min: double (nullable = true)
+ |-- bwd_header_size_max: double (nullable = true)
+ |-- flow_FIN_flag_count: double (nullable = true)
+ |-- flow_SYN_flag_count: double (nullable = true)
+ |-- flow_RST_flag_count: double (nullable = true)
+ |-- fwd_PSH_flag_count: double (nullable = true)
+ |-- bwd_PSH_flag_count: double (nullable = true)
+ |-- flow_ACK_flag_count: double (nullable = true)
+ |-- fwd_URG_flag_count: double (nullable = true)
+ |-- flow_CWR_flag_count: double (nullable = true)
+ |-- flow_ECE_flag_count: double (nullable = true)
+ |-- fwd_pkts_payload.min: double (nullable = true)
+ |-- fwd_pkts_payload.max: double (nullable = true)
+ |-- fwd_pkts_payload.tot: double (nullable = true)
+ |-- fwd_pkts_payload.avg: double (nullable = true)
+ |-- fwd_pkts_payload.std: double (nullable = true)
+ |-- bwd_pkts_payload.min: double (nullable = true)
+ |-- bwd_pkts_payload.max: double (nullable = true)
+ |-- bwd_pkts_payload.avg: double (nullable = true)
+ |-- bwd_pkts_payload.std: double (nullable = true)
+ |-- flow_pkts_payload.min: double (nullable = true)
+ |-- flow_pkts_payload.max: double (nullable = true)
+ |-- flow_pkts_payload.tot: double (nullable = true)
+ |-- flow_pkts_payload.avg: double (nullable = true)
+ |-- flow_pkts_payload.std: double (nullable = true)
+ |-- fwd_iat.min: double (nullable = true)
+ |-- fwd_iat.avg: double (nullable = true)
+ |-- fwd_iat.std: double (nullable = true)
+ |-- bwd_iat.min: double (nullable = true)
+ |-- bwd_iat.max: double (nullable = true)
+ |-- bwd_iat.tot: double (nullable = true)
+ |-- bwd_iat.avg: double (nullable = true)
+ |-- bwd_iat.std: double (nullable = true)
+ |-- flow_iat.min: double (nullable = true)
+ |-- flow_iat.max: double (nullable = true)
+ |-- flow_iat.avg: double (nullable = true)
+ |-- flow_iat.std: double (nullable = true)
+ |-- payload_bytes_per_second: double (nullable = true)
+ |-- fwd_subflow_pkts: double (nullable = true)
+ |-- bwd_subflow_pkts: double (nullable = true)
+ |-- fwd_subflow_bytes: double (nullable = true)
+ |-- bwd_subflow_bytes: double (nullable = true)
+ |-- fwd_bulk_bytes: double (nullable = true)
+ |-- bwd_bulk_bytes: double (nullable = true)
+ |-- fwd_bulk_packets: double (nullable = true)
+ |-- fwd_bulk_rate: double (nullable = true)
+ |-- bwd_bulk_rate: double (nullable = true)
+ |-- active.min: double (nullable = true)
+ |-- active.max: double (nullable = true)
+ |-- active.tot: double (nullable = true)
+ |-- active.avg: double (nullable = true)
+ |-- active.std: double (nullable = true)
+ |-- idle.min: double (nullable = true)
+ |-- idle.std: double (nullable = true)
+ |-- fwd_init_window_size: double (nullable = true)
+ |-- bwd_init_window_size: double (nullable = true)
+ |-- fwd_last_window_size: double (nullable = true)
+ |-- attack_family: string (nullable = true)
+ |-- traffic_class: string (nullable = true)
+ |-- orig_port_type: string (nullable = false)
+ |-- resp_port_type: string (nullable = false)
+ |-- total_pkts: double (nullable = true)
+ |-- fwd_pkt_ratio: double (nullable = true)
+ |-- syn_flag_ratio: double (nullable = true)
+ |-- rst_flag_ratio: double (nullable = true)
+ |-- is_attack: double (nullable = false)
+ |-- label: double (nullable = false)
+ |-- proto_vec: vector (nullable = true)
+ |-- service_vec: vector (nullable = true)
+ |-- orig_port_type_vec: vector (nullable = true)
+ |-- resp_port_type_vec: vector (nullable = true)
+
+======================================
+Preprocessing Summary
+======================================
+Raw rows:                    123117
+Rows after duplicate removal: 117922
+Raw columns:                 84
+Columns after integration:   86
+Features before reduction:   83
+Features after reduction:    71
+Columns in final dataset:    84
+Snapshot of the preprocessed dataset (one row per class):
+[Stage 2213:===================>                                (76 + 10) / 200][Stage 2213:======================================>            (150 + 11) / 200]                                                                                +--------------------------+----------------------------+-------------+-----+---------+-----+-------------+-------+--------------+--------------+---------------------+------------------+-------------------+-------------------+
+|Attack_type               |attack_family               |traffic_class|label|is_attack|proto|proto_vec    |service|service_vec   |resp_port_type|flow_duration        |total_pkts        |fwd_pkt_ratio      |syn_flag_ratio     |
++--------------------------+----------------------------+-------------+-----+---------+-----+-------------+-------+--------------+--------------+---------------------+------------------+-------------------+-------------------+
+|DOS_SYN_Hping             |Denial of service (DoS/DDoS)|Attack       |0.0  |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|well_known    |3.999992000021333E-6 |1.0986122886681096|0.4054651081081644 |0.5                |
+|Thing_Speak               |IoT device traffic          |Normal       |1.0  |0.0      |tcp  |(4,[0],[1.0])|http   |(11,[3],[1.0])|well_known    |0.6095166275934227   |2.70805020110221  |0.4519851237430572 |0.14285714285714285|
+|ARP_poisioning            |Spoofing (man-in-the-middle)|Attack       |2.0  |1.0      |udp  |(4,[1],[1.0])|dns    |(11,[1],[1.0])|well_known    |0.0                  |0.6931471805599453|0.6931471805599453 |0.0                |
+|MQTT_Publish              |IoT device traffic          |Normal       |3.0  |0.0      |tcp  |(4,[0],[1.0])|mqtt   |(11,[2],[1.0])|registered    |4.143875594737934    |2.833213344056216 |0.48550781578170077|0.125              |
+|NMAP_UDP_SCAN             |Reconnaissance              |Attack       |4.0  |1.0      |udp  |(4,[1],[1.0])|unknown|(11,[0],[1.0])|registered    |0.0                  |0.6931471805599453|0.6931471805599453 |0.0                |
+|NMAP_XMAS_TREE_SCAN       |Reconnaissance              |Attack       |5.0  |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|dynamic       |5.9999820000719996E-6|1.0986122886681096|0.4054651081081644 |0.0                |
+|NMAP_OS_DETECTION         |Reconnaissance              |Attack       |6.0  |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|registered    |2.699963550656087E-5 |1.0986122886681096|0.4054651081081644 |0.0                |
+|NMAP_TCP_scan             |Reconnaissance              |Attack       |7.0  |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|dynamic       |3.999992000021333E-6 |1.0986122886681096|0.4054651081081644 |0.5                |
+|DDOS_Slowloris            |Denial of service (DoS/DDoS)|Attack       |8.0  |1.0      |tcp  |(4,[0],[1.0])|http   |(11,[3],[1.0])|well_known    |0.009666132056674001 |2.0794415416798357|0.4519851237430572 |0.2857142857142857 |
+|Wipro_bulb                |IoT device traffic          |Normal       |9.0  |0.0      |tcp  |(4,[0],[1.0])|ssl    |(11,[4],[1.0])|well_known    |4.000044487090237    |3.258096538021482 |0.36464311358790924|0.08               |
+|Metasploit_Brute_Force_SSH|Brute force                 |Attack       |10.0 |1.0      |udp  |(4,[1],[1.0])|dns    |(11,[1],[1.0])|registered    |2.6348469067835505   |1.6094379124341003|0.6931471805599453 |0.0                |
+|NMAP_FIN_SCAN             |Reconnaissance              |Attack       |11.0 |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|well_known    |0.0                  |0.6931471805599453|0.6931471805599453 |0.0                |
++--------------------------+----------------------------+-------------+-----+---------+-----+-------------+-------+--------------+--------------+---------------------+------------------+-------------------+-------------------+
+
+Snapshot of the standardized dataset (same rows):
++--------------------------+----------------------------+-------------+-----+---------+-----+-------------+-------+--------------+--------------+--------------------+-------------------+--------------------+-------------------+
+|Attack_type               |attack_family               |traffic_class|label|is_attack|proto|proto_vec    |service|service_vec   |resp_port_type|flow_duration       |total_pkts         |fwd_pkt_ratio       |syn_flag_ratio     |
++--------------------------+----------------------------+-------------+-----+---------+-----+-------------+-------+--------------+--------------+--------------------+-------------------+--------------------+-------------------+
+|DOS_SYN_Hping             |Denial of service (DoS/DDoS)|Attack       |0.0  |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|well_known    |-0.25728526868715484|-0.2489672621576969|-0.41887200923502715|0.25092236093538633|
+|Thing_Speak               |IoT device traffic          |Normal       |1.0  |0.0      |tcp  |(4,[0],[1.0])|http   |(11,[3],[1.0])|well_known    |0.4835352335863148  |2.4985822406450495 |0.07163939576421731 |-1.1751291030059716|
+|ARP_poisioning            |Spoofing (man-in-the-middle)|Attack       |2.0  |1.0      |udp  |(4,[1],[1.0])|dns    |(11,[1],[1.0])|well_known    |-0.2572901304011676 |-0.9411564094243912|2.6144747260479986  |-1.7455496885825148|
+|MQTT_Publish              |IoT device traffic          |Normal       |3.0  |0.0      |tcp  |(4,[0],[1.0])|mqtt   |(11,[2],[1.0])|registered    |4.779304454247866   |2.712254311208125  |0.4251058025746783  |-1.2464316762030396|
+|NMAP_UDP_SCAN             |Reconnaissance              |Attack       |4.0  |1.0      |udp  |(4,[1],[1.0])|unknown|(11,[0],[1.0])|registered    |-0.2572901304011676 |-0.9411564094243912|2.6144747260479986  |-1.7455496885825148|
+|NMAP_XMAS_TREE_SCAN       |Reconnaissance              |Attack       |5.0  |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|dynamic       |-0.25728283783744105|-0.2489672621576969|-0.41887200923502715|-1.7455496885825148|
+|NMAP_OS_DETECTION         |Reconnaissance              |Attack       |6.0  |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|registered    |-0.2572573142089652 |-0.2489672621576969|-0.41887200923502715|-1.7455496885825148|
+|NMAP_TCP_scan             |Reconnaissance              |Attack       |7.0  |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|dynamic       |-0.25728526868715484|-0.2489672621576969|-0.41887200923502715|0.25092236093538633|
+|DDOS_Slowloris            |Denial of service (DoS/DDoS)|Attack       |8.0  |1.0      |tcp  |(4,[0],[1.0])|http   |(11,[3],[1.0])|well_known    |-0.245541614486991  |1.4254539165823068 |0.07163939576421731 |-0.6047085174294285|
+|Wipro_bulb                |IoT device traffic          |Normal       |9.0  |0.0      |tcp  |(4,[0],[1.0])|ssl    |(11,[4],[1.0])|well_known    |4.604487676735926   |3.4375930144346216 |-0.8493029455475862 |-1.4261141606596506|
+|Metasploit_Brute_Force_SSH|Brute force                 |Attack       |10.0 |1.0      |udp  |(4,[1],[1.0])|dns    |(11,[1],[1.0])|registered    |2.9451843065575383  |0.6230879303750058 |2.6144747260479986  |-1.7455496885825148|
+|NMAP_FIN_SCAN             |Reconnaissance              |Attack       |11.0 |1.0      |tcp  |(4,[0],[1.0])|unknown|(11,[0],[1.0])|well_known    |-0.2572901304011676 |-0.9411564094243912|2.6144747260479986  |-1.7455496885825148|
++--------------------------+----------------------------+-------------+-----+---------+-----+-------------+-------+--------------+--------------+--------------------+-------------------+--------------------+-------------------+
+
+26/12/06 00:25:49 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:49 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:49 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 76.00% for 10 writers
+[Stage 2233:>                                                    (0 + 10) / 200]26/12/06 00:25:49 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:49 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+[Stage 2233:==>                                                 (10 + 10) / 200]26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 76.00% for 10 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+[Stage 2233:=====>                                              (22 + 10) / 200]26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+[Stage 2233:========>                                           (32 + 10) / 200]26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+[Stage 2233:============>                                       (47 + 10) / 200]26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:50 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+[Stage 2233:================>                                   (65 + 10) / 200][Stage 2233:======================>                             (87 + 10) / 200][Stage 2233:============================>                      (113 + 10) / 200][Stage 2233:===================================>               (139 + 10) / 200][Stage 2233:=========================================>         (162 + 10) / 200][Stage 2233:===============================================>   (185 + 10) / 200]                                                                                26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 76.00% for 10 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 76.00% for 10 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 76.00% for 10 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+[Stage 2235:=======>                                            (30 + 10) / 200]26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:52 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:53 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:53 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:53 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+[Stage 2235:===========>                                        (46 + 10) / 200][Stage 2235:===============>                                    (59 + 10) / 200][Stage 2235:=====================>                              (81 + 10) / 200][Stage 2235:==========================>                        (103 + 10) / 200][Stage 2235:===============================>                   (125 + 10) / 200][Stage 2235:=====================================>             (149 + 10) / 200][Stage 2235:===========================================>       (171 + 10) / 200][Stage 2235:==================================================> (193 + 7) / 200]                                                                                26/12/06 00:25:54 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:54 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:54 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:55 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:55 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:55 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 84.44% for 9 writers
+26/12/06 00:25:55 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:55 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:55 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+26/12/06 00:25:55 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+[Stage 2237:=============>                                      (53 + 10) / 200]26/12/06 00:25:55 WARN MemoryManager: Total allocation exceeds 95.00% (1,020,054,720 bytes) of heap memory
+Scaling row group sizes to 95.00% for 8 writers
+[Stage 2237:==================>                                 (73 + 10) / 200][Stage 2237:========================>                           (95 + 10) / 200][Stage 2237:============================>                      (113 + 10) / 200][Stage 2237:==================================>                (134 + 10) / 200][Stage 2237:=======================================>           (156 + 10) / 200][Stage 2237:=============================================>     (178 + 10) / 200]                                                                                Saved: data/analysis_dataset.parquet     (real units, for RDD and SQL)
+Saved: data/preprocessed_dataset.parquet (log + encoded, unscaled, for ML)
+Saved: data/standardized_dataset.parquet (log + encoded + Z-score scaled)
+Saved: data/attack_family_csv            (lookup table, 12 rows)
+Saved: results/preprocessed_snapshot_csv (12-row snapshot, one per class)
+
+scala> 
