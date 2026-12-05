@@ -1,0 +1,631 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/06 00:33:09 WARN Utils: Your hostname, Danas-MacBook-Air.local, resolves to a loopback address: 127.0.0.1; using 192.168.100.87 instead (on interface en0)
+26/12/06 00:33:09 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+Welcome to
+      ____              __
+     / __/__  ___ _____/ /__
+    _\ \/ _ \/ _ `/ __/  '_/
+   /___/ .__/\_,_/_/ /_/\_\   version 4.2.0
+      /_/
+         
+Using Scala version 2.13.18 (OpenJDK 64-Bit Server VM, Java 21.0.12.1)
+Type in expressions to have them evaluated.
+Type :help for more information.
+26/12/06 00:33:11 WARN jline: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+26/12/06 00:33:13 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Spark context Web UI available at http://192.168.100.87:4040
+Spark context available as 'sc' (master = local[*], app id = local-1796506393814).
+Spark session available as 'spark'.
+
+scala> val args: Array[String] = Array()
+Loading SQLOperations.scala...
+import org.apache.spark.sql.{DataFrame, SparkSession}
+import org.apache.spark.sql.functions._
+import org.apache.hadoop.fs.{FileSystem, Path}
+object SQLOperations
+
+scala> 26/12/06 00:33:22 WARN SparkSession: Using an existing Spark session; only runtime SQL configurations will take effect.
+======================================================================
+0. Load data and register temporary views
+======================================================================
+26/12/06 00:33:23 WARN SparkStringUtils: Truncated the string representation of a plan since it was too large. This behavior can be adjusted by setting 'spark.sql.debug.maxToStringFields'.
+[Stage 2:>                                                        (0 + 10) / 10]                                                                                flows view:         117922 rows, 76 columns
+attack_family view: 12 rows
+Rows after joining flows with attack_family: 117922  -> OK, no flows lost
+======================================================================
+q1_class_imbalance. Class imbalance and majority-class baseline
+======================================================================
+WITH class_counts AS (
+        SELECT Attack_type, COUNT(*) AS flows
+        FROM flows
+        GROUP BY Attack_type
+      )
+      SELECT RANK() OVER (ORDER BY c.flows DESC)                     AS size_rank,
+             c.Attack_type,
+             a.attack_family,
+             c.flows,
+             ROUND(100.0 * c.flows / SUM(c.flows) OVER (), 2)        AS pct_of_flows,
+             ROUND(100.0 * SUM(c.flows) OVER (ORDER BY c.flows DESC
+                     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+                   / SUM(c.flows) OVER (), 2)                        AS cumulative_pct,
+             ROUND(MAX(c.flows) OVER () / c.flows, 1)                AS majority_to_class_ratio,
+             CAST(ROUND(c.flows * 0.3) AS INT)                       AS approx_test_rows_30pct
+      FROM class_counts c
+      JOIN attack_family a ON c.Attack_type = a.Attack_type
+      ORDER BY c.flows DESC
+----------------------------------------------------------------------
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:25 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
++---------+--------------------------+----------------------------+-----+------------+--------------+-----------------------+----------------------+
+|size_rank|Attack_type               |attack_family               |flows|pct_of_flows|cumulative_pct|majority_to_class_ratio|approx_test_rows_30pct|
++---------+--------------------------+----------------------------+-----+------------+--------------+-----------------------+----------------------+
+|1        |DOS_SYN_Hping             |Denial of service (DoS/DDoS)|90089|76.40       |76.40         |1.0                    |27027                 |
+|2        |Thing_Speak               |IoT device traffic          |7654 |6.49        |82.89         |11.8                   |2296                  |
+|3        |ARP_poisioning            |Spoofing (man-in-the-middle)|7625 |6.47        |89.35         |11.8                   |2288                  |
+|4        |MQTT_Publish              |IoT device traffic          |4142 |3.51        |92.87         |21.8                   |1243                  |
+|5        |NMAP_UDP_SCAN             |Reconnaissance              |2584 |2.19        |95.06         |34.9                   |775                   |
+|6        |NMAP_XMAS_TREE_SCAN       |Reconnaissance              |2010 |1.70        |96.76         |44.8                   |603                   |
+|7        |NMAP_OS_DETECTION         |Reconnaissance              |2000 |1.70        |98.46         |45.0                   |600                   |
+|8        |NMAP_TCP_scan             |Reconnaissance              |1002 |0.85        |99.31         |89.9                   |301                   |
+|9        |DDOS_Slowloris            |Denial of service (DoS/DDoS)|533  |0.45        |99.76         |169.0                  |160                   |
+|10       |Wipro_bulb                |IoT device traffic          |219  |0.19        |99.95         |411.4                  |66                    |
+|11       |Metasploit_Brute_Force_SSH|Brute force                 |36   |0.03        |99.98         |2502.5                 |11                    |
+|12       |NMAP_FIN_SCAN             |Reconnaissance              |28   |0.02        |100.00        |3217.5                 |8                     |
++---------+--------------------------+----------------------------+-----+------------+--------------+-----------------------+----------------------+
+
+======================================================================
+q2_family_statistics. Flow size and duration per attack family (mean vs median vs p95)
+======================================================================
+SELECT a.attack_family,
+             a.traffic_class,
+             COUNT(*)                                       AS flows,
+             COUNT(DISTINCT f.Attack_type)                  AS classes,
+             ROUND(AVG(f.flow_duration), 3)                 AS avg_duration_s,
+             ROUND(percentile(f.flow_duration, 0.5), 4)     AS median_duration_s,
+             ROUND(percentile(f.flow_duration, 0.95), 3)    AS p95_duration_s,
+             ROUND(AVG(f.total_pkts), 2)                    AS avg_pkts,
+             percentile(f.total_pkts, 0.5)                  AS median_pkts,
+             ROUND(STDDEV(f.total_pkts), 2)                 AS stddev_pkts,
+             ROUND(AVG(f.payload_bytes_per_second), 1)      AS avg_payload_bytes_per_s
+      FROM flows f
+      JOIN attack_family a USING (Attack_type)
+      GROUP BY a.attack_family, a.traffic_class
+      ORDER BY flows DESC
+----------------------------------------------------------------------
++----------------------------+-------------+-----+-------+--------------+-----------------+--------------+--------+-----------+-----------+-----------------------+
+|attack_family               |traffic_class|flows|classes|avg_duration_s|median_duration_s|p95_duration_s|avg_pkts|median_pkts|stddev_pkts|avg_payload_bytes_per_s|
++----------------------------+-------------+-----+-------+--------------+-----------------+--------------+--------+-----------+-----------+-----------------------+
+|Denial of service (DoS/DDoS)|Attack       |90622|2      |0.087         |0.0              |0.0           |1.95    |2.0        |0.85       |5.32173184E7           |
+|IoT device traffic          |Normal       |12015|3      |26.305        |0.8882           |62.051        |14.52   |12.0       |122.66     |3710.1                 |
+|Spoofing (man-in-the-middle)|Attack       |7625 |1      |16.154        |7.0E-4           |116.246       |17.24   |4.0        |102.45     |226610.0               |
+|Reconnaissance              |Attack       |7624 |5      |0.251         |0.0              |0.0           |2.03    |2.0        |14.46      |10228.9                |
+|Brute force                 |Attack       |36   |1      |3.09          |2.0472           |12.941        |23.47   |27.0       |12.55      |14280.9                |
++----------------------------+-------------+-----+-------+--------------+-----------------+--------------+--------+-----------+-----------+-----------------------+
+
+======================================================================
+q3_top_services_per_family. Top 3 services in each attack family (window ranking)
+======================================================================
+WITH service_counts AS (
+        SELECT a.attack_family, f.service, COUNT(*) AS flows
+        FROM flows f
+        JOIN attack_family a USING (Attack_type)
+        GROUP BY a.attack_family, f.service
+      ),
+      ranked AS (
+        SELECT attack_family, service, flows,
+               ROW_NUMBER() OVER (PARTITION BY attack_family ORDER BY flows DESC, service) AS rank_in_family,
+               ROUND(100.0 * flows / SUM(flows) OVER (PARTITION BY attack_family), 2) AS pct_of_family
+        FROM service_counts
+      )
+      SELECT attack_family, rank_in_family, service, flows, pct_of_family
+      FROM ranked
+      WHERE rank_in_family <= 3
+      ORDER BY attack_family, rank_in_family
+----------------------------------------------------------------------
++----------------------------+--------------+-------+-----+-------------+
+|attack_family               |rank_in_family|service|flows|pct_of_family|
++----------------------------+--------------+-------+-----+-------------+
+|Brute force                 |1             |ssh    |28   |77.78        |
+|Brute force                 |2             |dns    |7    |19.44        |
+|Brute force                 |3             |http   |1    |2.78         |
+|Denial of service (DoS/DDoS)|1             |unknown|90095|99.42        |
+|Denial of service (DoS/DDoS)|2             |http   |523  |0.58         |
+|Denial of service (DoS/DDoS)|3             |dns    |3    |0.00         |
+|IoT device traffic          |1             |mqtt   |4132 |34.39        |
+|IoT device traffic          |2             |dns    |3869 |32.20        |
+|IoT device traffic          |3             |http   |2495 |20.77        |
+|Reconnaissance              |1             |unknown|7442 |97.61        |
+|Reconnaissance              |2             |http   |141  |1.85         |
+|Reconnaissance              |3             |dns    |32   |0.42         |
+|Spoofing (man-in-the-middle)|1             |dns    |5533 |72.56        |
+|Spoofing (man-in-the-middle)|2             |ssl    |1459 |19.13        |
+|Spoofing (man-in-the-middle)|3             |unknown|486  |6.37         |
++----------------------------+--------------+-------+-----+-------------+
+
+======================================================================
+q4_proto_port_purity. Attack share and dominant class per protocol / destination port type
+======================================================================
+WITH combo_class AS (
+        SELECT f.proto, f.resp_port_type, f.Attack_type, a.traffic_class,
+               COUNT(*) AS flows
+        FROM flows f
+        JOIN attack_family a USING (Attack_type)
+        GROUP BY f.proto, f.resp_port_type, f.Attack_type, a.traffic_class
+      ),
+      with_rank AS (
+        SELECT *,
+               ROW_NUMBER() OVER (PARTITION BY proto, resp_port_type ORDER BY flows DESC, Attack_type) AS rn,
+               SUM(flows)   OVER (PARTITION BY proto, resp_port_type)                    AS combo_flows
+        FROM combo_class
+      )
+      SELECT proto,
+             resp_port_type,
+             SUM(flows)                                                               AS flows,
+             COUNT(*)                                                                 AS classes_present,
+             ROUND(100.0 * SUM(CASE WHEN traffic_class = 'Attack' THEN flows ELSE 0 END)
+                   / SUM(flows), 2)                                                   AS pct_attack,
+             MAX(CASE WHEN rn = 1 THEN Attack_type END)                               AS dominant_class,
+             ROUND(100.0 * MAX(CASE WHEN rn = 1 THEN flows END) / MAX(combo_flows), 2) AS dominant_pct
+      FROM with_rank
+      GROUP BY proto, resp_port_type
+      HAVING SUM(flows) >= 100
+      ORDER BY flows DESC
+----------------------------------------------------------------------
++-----+--------------+-----+---------------+----------+-----------------+------------+
+|proto|resp_port_type|flows|classes_present|pct_attack|dominant_class   |dominant_pct|
++-----+--------------+-----+---------------+----------+-----------------+------------+
+|tcp  |well_known    |97152|12             |96.19     |DOS_SYN_Hping    |92.73       |
+|tcp  |registered    |8165 |7              |48.51     |MQTT_Publish     |50.68       |
+|udp  |well_known    |8130 |8              |51.14     |Thing_Speak      |48.23       |
+|udp  |registered    |3764 |6              |98.27     |ARP_poisioning   |52.79       |
+|udp  |dynamic       |402  |2              |87.31     |NMAP_UDP_SCAN    |87.31       |
+|tcp  |dynamic       |275  |3              |100.00    |NMAP_OS_DETECTION|40.00       |
++-----+--------------+-----+---------------+----------+-----------------+------------+
+
+======================================================================
+q5_lookalike_pairs. Features that separate the look-alike class pairs from Phase 3
+======================================================================
+SELECT CASE WHEN Attack_type IN ('DOS_SYN_Hping', 'NMAP_TCP_scan')
+                  THEN 'A: SYN flood vs TCP scan'
+                  ELSE 'B: XMAS scan vs OS detection' END     AS pair,
+             Attack_type,
+             COUNT(*)                                          AS flows,
+             ROUND(AVG(flow_SYN_flag_count), 2)                AS avg_syn,
+             ROUND(AVG(flow_RST_flag_count), 2)                AS avg_rst,
+             ROUND(AVG(flow_ACK_flag_count), 2)                AS avg_ack,
+             ROUND(AVG(flow_FIN_flag_count), 2)                AS avg_fin,
+             ROUND(AVG(fwd_init_window_size), 1)               AS avg_fwd_init_win,
+             COUNT(DISTINCT fwd_init_window_size)              AS distinct_fwd_init_win,
+             ROUND(AVG(fwd_header_size_max), 1)                AS avg_fwd_header_max,
+             ROUND(100.0 * AVG(CASE WHEN orig_port_type = 'well_known' THEN 1 ELSE 0 END), 1) AS pct_orig_well_known,
+             ROUND(100.0 * AVG(CASE WHEN resp_port_type = 'well_known' THEN 1 ELSE 0 END), 1) AS pct_resp_well_known
+      FROM flows
+      WHERE Attack_type IN ('DOS_SYN_Hping', 'NMAP_TCP_scan',
+                            'NMAP_XMAS_TREE_SCAN', 'NMAP_OS_DETECTION')
+      GROUP BY Attack_type
+      ORDER BY pair, flows DESC
+----------------------------------------------------------------------
++----------------------------+-------------------+-----+-------+-------+-------+-------+----------------+---------------------+------------------+-------------------+-------------------+
+|pair                        |Attack_type        |flows|avg_syn|avg_rst|avg_ack|avg_fin|avg_fwd_init_win|distinct_fwd_init_win|avg_fwd_header_max|pct_orig_well_known|pct_resp_well_known|
++----------------------------+-------------------+-----+-------+-------+-------+-------+----------------+---------------------+------------------+-------------------+-------------------+
+|A: SYN flood vs TCP scan    |DOS_SYN_Hping      |90089|1.0    |0.9    |0.9    |0.0    |64.0            |1                    |20.0              |1.4                |100.0              |
+|A: SYN flood vs TCP scan    |NMAP_TCP_scan      |1002 |1.0    |1.0    |1.01   |0.0    |64112.8         |2                    |40.0              |0.0                |15.4               |
+|B: XMAS scan vs OS detection|NMAP_XMAS_TREE_SCAN|2010 |0.0    |0.99   |1.0    |1.0    |1053.9          |3                    |20.0              |0.0                |15.7               |
+|B: XMAS scan vs OS detection|NMAP_OS_DETECTION  |2000 |0.0    |1.0    |1.0    |0.0    |1024.0          |1                    |20.0              |0.0                |15.4               |
++----------------------------+-------------------+-----+-------+-------+-------+-------+----------------+---------------------+------------------+-------------------+-------------------+
+
+99th percentile of total_pkts = 29.0 packets
+======================================================================
+q6_heaviest_flows. Which classes produce the top 1% heaviest flows?
+======================================================================
+WITH threshold AS (
+        SELECT percentile(total_pkts, 0.99) AS p99 FROM flows
+      ),
+      class_sizes AS (
+        SELECT Attack_type, COUNT(*) AS class_flows FROM flows GROUP BY Attack_type
+      )
+      SELECT f.Attack_type,
+             a.traffic_class,
+             COUNT(*)                                             AS heavy_flows,
+             ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2)   AS pct_of_heavy_flows,
+             c.class_flows,
+             ROUND(100.0 * COUNT(*) / c.class_flows, 2)           AS pct_of_class,
+             MAX(f.total_pkts)                                    AS max_pkts
+      FROM flows f
+      CROSS JOIN threshold t
+      JOIN attack_family a USING (Attack_type)
+      JOIN class_sizes  c USING (Attack_type)
+      WHERE f.total_pkts > t.p99
+      GROUP BY f.Attack_type, a.traffic_class, c.class_flows
+      ORDER BY heavy_flows DESC
+----------------------------------------------------------------------
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:28 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
++--------------------------+-------------+-----------+------------------+-----------+------------+--------+
+|Attack_type               |traffic_class|heavy_flows|pct_of_heavy_flows|class_flows|pct_of_class|max_pkts|
++--------------------------+-------------+-----------+------------------+-----------+------------+--------+
+|ARP_poisioning            |Attack       |996        |88.85             |7625       |13.06       |5948.0  |
+|Thing_Speak               |Normal       |74         |6.60              |7654       |0.97        |307.0   |
+|Wipro_bulb                |Normal       |46         |4.10              |219        |21.00       |4345.0  |
+|MQTT_Publish              |Normal       |2          |0.18              |4142       |0.05        |11773.0 |
+|NMAP_UDP_SCAN             |Attack       |2          |0.18              |2584       |0.08        |903.0   |
+|Metasploit_Brute_Force_SSH|Attack       |1          |0.09              |36         |2.78        |68.0    |
++--------------------------+-------------+-----------+------------------+-----------+------------+--------+
+
+======================================================================
+q7_class_homogeneity. Distinct flow shapes and variability per class
+======================================================================
+SELECT Attack_type,
+             COUNT(*)                                                      AS flows,
+             COUNT(DISTINCT proto, service, resp_port_type, total_pkts,
+                   flow_SYN_flag_count, flow_RST_flag_count,
+                   flow_ACK_flag_count)                                    AS distinct_shapes,
+             ROUND(100.0 * COUNT(DISTINCT proto, service, resp_port_type, total_pkts,
+                   flow_SYN_flag_count, flow_RST_flag_count,
+                   flow_ACK_flag_count) / COUNT(*), 2)                     AS pct_distinct,
+             ROUND(STDDEV(total_pkts)    / NULLIF(AVG(total_pkts), 0), 2)    AS cv_pkts,
+             ROUND(STDDEV(flow_duration) / NULLIF(AVG(flow_duration), 0), 2) AS cv_duration
+      FROM flows
+      GROUP BY Attack_type
+      ORDER BY pct_distinct ASC
+----------------------------------------------------------------------
++--------------------------+-----+---------------+------------+-------+-----------+
+|Attack_type               |flows|distinct_shapes|pct_distinct|cv_pkts|cv_duration|
++--------------------------+-----+---------------+------------+-------+-----------+
+|DOS_SYN_Hping             |90089|2              |0.00        |0.16   |0.72       |
+|NMAP_OS_DETECTION         |2000 |3              |0.15        |0.0    |0.88       |
+|NMAP_XMAS_TREE_SCAN       |2010 |8              |0.40        |0.12   |43.05      |
+|MQTT_Publish              |4142 |21             |0.51        |9.9    |0.56       |
+|NMAP_TCP_scan             |1002 |6              |0.60        |0.06   |14.29      |
+|NMAP_UDP_SCAN             |2584 |21             |0.81        |11.92  |33.72      |
+|Thing_Speak               |7654 |153            |2.00        |1.02   |5.57       |
+|DDOS_Slowloris            |533  |19             |3.56        |0.43   |0.96       |
+|ARP_poisioning            |7625 |602            |7.90        |5.94   |6.76       |
+|NMAP_FIN_SCAN             |28   |4              |14.29       |1.27   |4.61       |
+|Metasploit_Brute_Force_SSH|36   |8              |22.22       |0.53   |1.7        |
+|Wipro_bulb                |219  |90             |41.10       |4.43   |4.79       |
++--------------------------+-----+---------------+------------+-------+-----------+
+
+======================================================================
+Saved results
+======================================================================
+results/sql_q1_class_imbalance ... results/sql_q7_class_homogeneity (one CSV each)
+
+scala> ======================================================================
+0. Load data and register temporary views
+======================================================================
+[Stage 2:>                                                        (0 + 10) / 10]                                                                                flows view:         117922 rows, 76 columns
+attack_family view: 12 rows
+Rows after joining flows with attack_family: 117922  -> OK, no flows lost
+======================================================================
+q1_class_imbalance. Class imbalance and majority-class baseline
+======================================================================
+WITH class_counts AS (
+        SELECT Attack_type, COUNT(*) AS flows
+        FROM flows
+        GROUP BY Attack_type
+      )
+      SELECT RANK() OVER (ORDER BY c.flows DESC)                     AS size_rank,
+             c.Attack_type,
+             a.attack_family,
+             c.flows,
+             ROUND(100.0 * c.flows / SUM(c.flows) OVER (), 2)        AS pct_of_flows,
+             ROUND(100.0 * SUM(c.flows) OVER (ORDER BY c.flows DESC
+                     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+                   / SUM(c.flows) OVER (), 2)                        AS cumulative_pct,
+             ROUND(MAX(c.flows) OVER () / c.flows, 1)                AS majority_to_class_ratio,
+             CAST(ROUND(c.flows * 0.3) AS INT)                       AS approx_test_rows_30pct
+      FROM class_counts c
+      JOIN attack_family a ON c.Attack_type = a.Attack_type
+      ORDER BY c.flows DESC
+----------------------------------------------------------------------
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:36 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
++---------+--------------------------+----------------------------+-----+------------+--------------+-----------------------+----------------------+
+|size_rank|Attack_type               |attack_family               |flows|pct_of_flows|cumulative_pct|majority_to_class_ratio|approx_test_rows_30pct|
++---------+--------------------------+----------------------------+-----+------------+--------------+-----------------------+----------------------+
+|1        |DOS_SYN_Hping             |Denial of service (DoS/DDoS)|90089|76.40       |76.40         |1.0                    |27027                 |
+|2        |Thing_Speak               |IoT device traffic          |7654 |6.49        |82.89         |11.8                   |2296                  |
+|3        |ARP_poisioning            |Spoofing (man-in-the-middle)|7625 |6.47        |89.35         |11.8                   |2288                  |
+|4        |MQTT_Publish              |IoT device traffic          |4142 |3.51        |92.87         |21.8                   |1243                  |
+|5        |NMAP_UDP_SCAN             |Reconnaissance              |2584 |2.19        |95.06         |34.9                   |775                   |
+|6        |NMAP_XMAS_TREE_SCAN       |Reconnaissance              |2010 |1.70        |96.76         |44.8                   |603                   |
+|7        |NMAP_OS_DETECTION         |Reconnaissance              |2000 |1.70        |98.46         |45.0                   |600                   |
+|8        |NMAP_TCP_scan             |Reconnaissance              |1002 |0.85        |99.31         |89.9                   |301                   |
+|9        |DDOS_Slowloris            |Denial of service (DoS/DDoS)|533  |0.45        |99.76         |169.0                  |160                   |
+|10       |Wipro_bulb                |IoT device traffic          |219  |0.19        |99.95         |411.4                  |66                    |
+|11       |Metasploit_Brute_Force_SSH|Brute force                 |36   |0.03        |99.98         |2502.5                 |11                    |
+|12       |NMAP_FIN_SCAN             |Reconnaissance              |28   |0.02        |100.00        |3217.5                 |8                     |
++---------+--------------------------+----------------------------+-----+------------+--------------+-----------------------+----------------------+
+
+======================================================================
+q2_family_statistics. Flow size and duration per attack family (mean vs median vs p95)
+======================================================================
+SELECT a.attack_family,
+             a.traffic_class,
+             COUNT(*)                                       AS flows,
+             COUNT(DISTINCT f.Attack_type)                  AS classes,
+             ROUND(AVG(f.flow_duration), 3)                 AS avg_duration_s,
+             ROUND(percentile(f.flow_duration, 0.5), 4)     AS median_duration_s,
+             ROUND(percentile(f.flow_duration, 0.95), 3)    AS p95_duration_s,
+             ROUND(AVG(f.total_pkts), 2)                    AS avg_pkts,
+             percentile(f.total_pkts, 0.5)                  AS median_pkts,
+             ROUND(STDDEV(f.total_pkts), 2)                 AS stddev_pkts,
+             ROUND(AVG(f.payload_bytes_per_second), 1)      AS avg_payload_bytes_per_s
+      FROM flows f
+      JOIN attack_family a USING (Attack_type)
+      GROUP BY a.attack_family, a.traffic_class
+      ORDER BY flows DESC
+----------------------------------------------------------------------
++----------------------------+-------------+-----+-------+--------------+-----------------+--------------+--------+-----------+-----------+-----------------------+
+|attack_family               |traffic_class|flows|classes|avg_duration_s|median_duration_s|p95_duration_s|avg_pkts|median_pkts|stddev_pkts|avg_payload_bytes_per_s|
++----------------------------+-------------+-----+-------+--------------+-----------------+--------------+--------+-----------+-----------+-----------------------+
+|Denial of service (DoS/DDoS)|Attack       |90622|2      |0.087         |0.0              |0.0           |1.95    |2.0        |0.85       |5.32173184E7           |
+|IoT device traffic          |Normal       |12015|3      |26.305        |0.8882           |62.051        |14.52   |12.0       |122.66     |3710.1                 |
+|Spoofing (man-in-the-middle)|Attack       |7625 |1      |16.154        |7.0E-4           |116.246       |17.24   |4.0        |102.45     |226610.0               |
+|Reconnaissance              |Attack       |7624 |5      |0.251         |0.0              |0.0           |2.03    |2.0        |14.46      |10228.9                |
+|Brute force                 |Attack       |36   |1      |3.09          |2.0472           |12.941        |23.47   |27.0       |12.55      |14280.9                |
++----------------------------+-------------+-----+-------+--------------+-----------------+--------------+--------+-----------+-----------+-----------------------+
+
+======================================================================
+q3_top_services_per_family. Top 3 services in each attack family (window ranking)
+======================================================================
+WITH service_counts AS (
+        SELECT a.attack_family, f.service, COUNT(*) AS flows
+        FROM flows f
+        JOIN attack_family a USING (Attack_type)
+        GROUP BY a.attack_family, f.service
+      ),
+      ranked AS (
+        SELECT attack_family, service, flows,
+               ROW_NUMBER() OVER (PARTITION BY attack_family ORDER BY flows DESC, service) AS rank_in_family,
+               ROUND(100.0 * flows / SUM(flows) OVER (PARTITION BY attack_family), 2) AS pct_of_family
+        FROM service_counts
+      )
+      SELECT attack_family, rank_in_family, service, flows, pct_of_family
+      FROM ranked
+      WHERE rank_in_family <= 3
+      ORDER BY attack_family, rank_in_family
+----------------------------------------------------------------------
++----------------------------+--------------+-------+-----+-------------+
+|attack_family               |rank_in_family|service|flows|pct_of_family|
++----------------------------+--------------+-------+-----+-------------+
+|Brute force                 |1             |ssh    |28   |77.78        |
+|Brute force                 |2             |dns    |7    |19.44        |
+|Brute force                 |3             |http   |1    |2.78         |
+|Denial of service (DoS/DDoS)|1             |unknown|90095|99.42        |
+|Denial of service (DoS/DDoS)|2             |http   |523  |0.58         |
+|Denial of service (DoS/DDoS)|3             |dns    |3    |0.00         |
+|IoT device traffic          |1             |mqtt   |4132 |34.39        |
+|IoT device traffic          |2             |dns    |3869 |32.20        |
+|IoT device traffic          |3             |http   |2495 |20.77        |
+|Reconnaissance              |1             |unknown|7442 |97.61        |
+|Reconnaissance              |2             |http   |141  |1.85         |
+|Reconnaissance              |3             |dns    |32   |0.42         |
+|Spoofing (man-in-the-middle)|1             |dns    |5533 |72.56        |
+|Spoofing (man-in-the-middle)|2             |ssl    |1459 |19.13        |
+|Spoofing (man-in-the-middle)|3             |unknown|486  |6.37         |
++----------------------------+--------------+-------+-----+-------------+
+
+======================================================================
+q4_proto_port_purity. Attack share and dominant class per protocol / destination port type
+======================================================================
+WITH combo_class AS (
+        SELECT f.proto, f.resp_port_type, f.Attack_type, a.traffic_class,
+               COUNT(*) AS flows
+        FROM flows f
+        JOIN attack_family a USING (Attack_type)
+        GROUP BY f.proto, f.resp_port_type, f.Attack_type, a.traffic_class
+      ),
+      with_rank AS (
+        SELECT *,
+               ROW_NUMBER() OVER (PARTITION BY proto, resp_port_type ORDER BY flows DESC, Attack_type) AS rn,
+               SUM(flows)   OVER (PARTITION BY proto, resp_port_type)                    AS combo_flows
+        FROM combo_class
+      )
+      SELECT proto,
+             resp_port_type,
+             SUM(flows)                                                               AS flows,
+             COUNT(*)                                                                 AS classes_present,
+             ROUND(100.0 * SUM(CASE WHEN traffic_class = 'Attack' THEN flows ELSE 0 END)
+                   / SUM(flows), 2)                                                   AS pct_attack,
+             MAX(CASE WHEN rn = 1 THEN Attack_type END)                               AS dominant_class,
+             ROUND(100.0 * MAX(CASE WHEN rn = 1 THEN flows END) / MAX(combo_flows), 2) AS dominant_pct
+      FROM with_rank
+      GROUP BY proto, resp_port_type
+      HAVING SUM(flows) >= 100
+      ORDER BY flows DESC
+----------------------------------------------------------------------
++-----+--------------+-----+---------------+----------+-----------------+------------+
+|proto|resp_port_type|flows|classes_present|pct_attack|dominant_class   |dominant_pct|
++-----+--------------+-----+---------------+----------+-----------------+------------+
+|tcp  |well_known    |97152|12             |96.19     |DOS_SYN_Hping    |92.73       |
+|tcp  |registered    |8165 |7              |48.51     |MQTT_Publish     |50.68       |
+|udp  |well_known    |8130 |8              |51.14     |Thing_Speak      |48.23       |
+|udp  |registered    |3764 |6              |98.27     |ARP_poisioning   |52.79       |
+|udp  |dynamic       |402  |2              |87.31     |NMAP_UDP_SCAN    |87.31       |
+|tcp  |dynamic       |275  |3              |100.00    |NMAP_OS_DETECTION|40.00       |
++-----+--------------+-----+---------------+----------+-----------------+------------+
+
+======================================================================
+q5_lookalike_pairs. Features that separate the look-alike class pairs from Phase 3
+======================================================================
+SELECT CASE WHEN Attack_type IN ('DOS_SYN_Hping', 'NMAP_TCP_scan')
+                  THEN 'A: SYN flood vs TCP scan'
+                  ELSE 'B: XMAS scan vs OS detection' END     AS pair,
+             Attack_type,
+             COUNT(*)                                          AS flows,
+             ROUND(AVG(flow_SYN_flag_count), 2)                AS avg_syn,
+             ROUND(AVG(flow_RST_flag_count), 2)                AS avg_rst,
+             ROUND(AVG(flow_ACK_flag_count), 2)                AS avg_ack,
+             ROUND(AVG(flow_FIN_flag_count), 2)                AS avg_fin,
+             ROUND(AVG(fwd_init_window_size), 1)               AS avg_fwd_init_win,
+             COUNT(DISTINCT fwd_init_window_size)              AS distinct_fwd_init_win,
+             ROUND(AVG(fwd_header_size_max), 1)                AS avg_fwd_header_max,
+             ROUND(100.0 * AVG(CASE WHEN orig_port_type = 'well_known' THEN 1 ELSE 0 END), 1) AS pct_orig_well_known,
+             ROUND(100.0 * AVG(CASE WHEN resp_port_type = 'well_known' THEN 1 ELSE 0 END), 1) AS pct_resp_well_known
+      FROM flows
+      WHERE Attack_type IN ('DOS_SYN_Hping', 'NMAP_TCP_scan',
+                            'NMAP_XMAS_TREE_SCAN', 'NMAP_OS_DETECTION')
+      GROUP BY Attack_type
+      ORDER BY pair, flows DESC
+----------------------------------------------------------------------
++----------------------------+-------------------+-----+-------+-------+-------+-------+----------------+---------------------+------------------+-------------------+-------------------+
+|pair                        |Attack_type        |flows|avg_syn|avg_rst|avg_ack|avg_fin|avg_fwd_init_win|distinct_fwd_init_win|avg_fwd_header_max|pct_orig_well_known|pct_resp_well_known|
++----------------------------+-------------------+-----+-------+-------+-------+-------+----------------+---------------------+------------------+-------------------+-------------------+
+|A: SYN flood vs TCP scan    |DOS_SYN_Hping      |90089|1.0    |0.9    |0.9    |0.0    |64.0            |1                    |20.0              |1.4                |100.0              |
+|A: SYN flood vs TCP scan    |NMAP_TCP_scan      |1002 |1.0    |1.0    |1.01   |0.0    |64112.8         |2                    |40.0              |0.0                |15.4               |
+|B: XMAS scan vs OS detection|NMAP_XMAS_TREE_SCAN|2010 |0.0    |0.99   |1.0    |1.0    |1053.9          |3                    |20.0              |0.0                |15.7               |
+|B: XMAS scan vs OS detection|NMAP_OS_DETECTION  |2000 |0.0    |1.0    |1.0    |0.0    |1024.0          |1                    |20.0              |0.0                |15.4               |
++----------------------------+-------------------+-----+-------+-------+-------+-------+----------------+---------------------+------------------+-------------------+-------------------+
+
+99th percentile of total_pkts = 29.0 packets
+======================================================================
+q6_heaviest_flows. Which classes produce the top 1% heaviest flows?
+======================================================================
+WITH threshold AS (
+        SELECT percentile(total_pkts, 0.99) AS p99 FROM flows
+      ),
+      class_sizes AS (
+        SELECT Attack_type, COUNT(*) AS class_flows FROM flows GROUP BY Attack_type
+      )
+      SELECT f.Attack_type,
+             a.traffic_class,
+             COUNT(*)                                             AS heavy_flows,
+             ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2)   AS pct_of_heavy_flows,
+             c.class_flows,
+             ROUND(100.0 * COUNT(*) / c.class_flows, 2)           AS pct_of_class,
+             MAX(f.total_pkts)                                    AS max_pkts
+      FROM flows f
+      CROSS JOIN threshold t
+      JOIN attack_family a USING (Attack_type)
+      JOIN class_sizes  c USING (Attack_type)
+      WHERE f.total_pkts > t.p99
+      GROUP BY f.Attack_type, a.traffic_class, c.class_flows
+      ORDER BY heavy_flows DESC
+----------------------------------------------------------------------
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:38 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:39 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:39 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:39 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
+26/12/06 00:33:39 WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition, this can cause serious performance degradation.
++--------------------------+-------------+-----------+------------------+-----------+------------+--------+
+|Attack_type               |traffic_class|heavy_flows|pct_of_heavy_flows|class_flows|pct_of_class|max_pkts|
++--------------------------+-------------+-----------+------------------+-----------+------------+--------+
+|ARP_poisioning            |Attack       |996        |88.85             |7625       |13.06       |5948.0  |
+|Thing_Speak               |Normal       |74         |6.60              |7654       |0.97        |307.0   |
+|Wipro_bulb                |Normal       |46         |4.10              |219        |21.00       |4345.0  |
+|MQTT_Publish              |Normal       |2          |0.18              |4142       |0.05        |11773.0 |
+|NMAP_UDP_SCAN             |Attack       |2          |0.18              |2584       |0.08        |903.0   |
+|Metasploit_Brute_Force_SSH|Attack       |1          |0.09              |36         |2.78        |68.0    |
++--------------------------+-------------+-----------+------------------+-----------+------------+--------+
+
+======================================================================
+q7_class_homogeneity. Distinct flow shapes and variability per class
+======================================================================
+SELECT Attack_type,
+             COUNT(*)                                                      AS flows,
+             COUNT(DISTINCT proto, service, resp_port_type, total_pkts,
+                   flow_SYN_flag_count, flow_RST_flag_count,
+                   flow_ACK_flag_count)                                    AS distinct_shapes,
+             ROUND(100.0 * COUNT(DISTINCT proto, service, resp_port_type, total_pkts,
+                   flow_SYN_flag_count, flow_RST_flag_count,
+                   flow_ACK_flag_count) / COUNT(*), 2)                     AS pct_distinct,
+             ROUND(STDDEV(total_pkts)    / NULLIF(AVG(total_pkts), 0), 2)    AS cv_pkts,
+             ROUND(STDDEV(flow_duration) / NULLIF(AVG(flow_duration), 0), 2) AS cv_duration
+      FROM flows
+      GROUP BY Attack_type
+      ORDER BY pct_distinct ASC
+----------------------------------------------------------------------
++--------------------------+-----+---------------+------------+-------+-----------+
+|Attack_type               |flows|distinct_shapes|pct_distinct|cv_pkts|cv_duration|
++--------------------------+-----+---------------+------------+-------+-----------+
+|DOS_SYN_Hping             |90089|2              |0.00        |0.16   |0.72       |
+|NMAP_OS_DETECTION         |2000 |3              |0.15        |0.0    |0.88       |
+|NMAP_XMAS_TREE_SCAN       |2010 |8              |0.40        |0.12   |43.05      |
+|MQTT_Publish              |4142 |21             |0.51        |9.9    |0.56       |
+|NMAP_TCP_scan             |1002 |6              |0.60        |0.06   |14.29      |
+|NMAP_UDP_SCAN             |2584 |21             |0.81        |11.92  |33.72      |
+|Thing_Speak               |7654 |153            |2.00        |1.02   |5.57       |
+|DDOS_Slowloris            |533  |19             |3.56        |0.43   |0.96       |
+|ARP_poisioning            |7625 |602            |7.90        |5.94   |6.76       |
+|NMAP_FIN_SCAN             |28   |4              |14.29       |1.27   |4.61       |
+|Metasploit_Brute_Force_SSH|36   |8              |22.22       |0.53   |1.7        |
+|Wipro_bulb                |219  |90             |41.10       |4.43   |4.79       |
++--------------------------+-----+---------------+------------+-------+-----------+
+
+======================================================================
+Saved results
+======================================================================
+results/sql_q1_class_imbalance ... results/sql_q7_class_homogeneity (one CSV each)
+
+scala> 
