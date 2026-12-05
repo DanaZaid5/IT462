@@ -5,6 +5,8 @@ Rows:                  117922
 Numeric input columns: 71
 Categorical inputs:    proto, service, orig_port_type, resp_port_type
 Excluded (derived from the target): Attack_type, attack_family, is_attack, label, traffic_class
+Excluded (ID-like columns): none
+Null numeric values filled with 0.0: 0
 Classes: 12  (normal classes: Thing_Speak, MQTT_Publish, Wipro_bulb)
 ======================================================================
 1. Stratified train / test split (70/30, seed 42)
@@ -32,19 +34,19 @@ Feature vector length: 94 (71 numeric + 23 one-hot slots)
 ======================================================================
 Baseline: always predict 'DOS_SYN_Hping'
   done: Majority-class baseline    test accuracy = 0.7640   macro-F1 = 0.0722   (fit 0.0 s)
-  done: Logistic Regression (w)    test accuracy = 0.9927   macro-F1 = 0.8641   (fit 15.8 s)
-  done: Decision Tree (w)          test accuracy = 0.9854   macro-F1 = 0.8608   (fit 2.2 s)
-  done: Random Forest (unweighted) test accuracy = 0.9910   macro-F1 = 0.9271   (fit 10.2 s)
-  done: Random Forest (w)          test accuracy = 0.9909   macro-F1 = 0.9180   (fit 10.0 s)
+  done: Logistic Regression (w)    test accuracy = 0.9927   macro-F1 = 0.8641   (fit 16.9 s)
+  done: Decision Tree (w)          test accuracy = 0.9854   macro-F1 = 0.8608   (fit 2.0 s)
+  done: Random Forest (unweighted) test accuracy = 0.9910   macro-F1 = 0.9271   (fit 11.9 s)
+  done: Random Forest (w)          test accuracy = 0.9909   macro-F1 = 0.9180   (fit 12.2 s)
 ======================================================================
 4. Model comparison - multiclass (12 classes)
 ======================================================================
-model                         tr.acc  tr.wF1 |     acc  w.prec   w.rec    w.F1  macroF1
-Majority-class baseline       0.7640  0.6617 |  0.7640  0.5837  0.7640  0.6617   0.0722
-Logistic Regression (w)       0.9927  0.9936 |  0.9927  0.9942  0.9927  0.9932   0.8641
-Decision Tree (w)             0.9902  0.9918 |  0.9854  0.9891  0.9854  0.9863   0.8608
-Random Forest (unweighted)    0.9980  0.9980 |  0.9910  0.9926  0.9910  0.9913   0.9271
-Random Forest (w)             0.9974  0.9975 |  0.9909  0.9922  0.9909  0.9911   0.9180
+model                         tr.acc  tr.wF1 tr.macro |  te.acc  te.wF1 te.macro
+Majority-class baseline       0.7640  0.6617   0.0722 |  0.7640  0.6617   0.0722
+Logistic Regression (w)       0.9927  0.9936   0.8907 |  0.9927  0.9932   0.8641
+Decision Tree (w)             0.9902  0.9918   0.8934 |  0.9854  0.9863   0.8608
+Random Forest (unweighted)    0.9980  0.9980   0.9812 |  0.9910  0.9913   0.9271
+Random Forest (w)             0.9974  0.9975   0.9734 |  0.9909  0.9911   0.9180
 ======================================================================
 5. Model comparison - binary view (attack = positive class)
 ======================================================================
@@ -130,7 +132,7 @@ Top 10 after summing the one-hot slots of each categorical column:
   flow_pkts_payload.max                    0.0328
   fwd_pkts_payload.avg                     0.0297
 ======================================================================
-9. Decision Tree (w) - features used by the tree
+9. Decision Tree (w) - feature importances
 ======================================================================
   fwd_URG_flag_count                       0.0937
   service_ohe_mqtt                         0.0937
@@ -181,4 +183,5 @@ NMAP_FIN_SCAN                      8   100.0         NaN         0
 ======================================================================
 Saved: models/prep_pipeline, models/random_forest
 Saved: results/ml_model_comparison.csv, ml_per_class_metrics.csv, ml_confusion_matrix.csv,
-        ml_feature_importance.csv, ml_seen_vs_unseen_shapes.csv, ml_metrics.txt
+        ml_feature_importance.csv, ml_decision_tree_importance.csv,
+        ml_logistic_regression_coefficients.csv, ml_seen_vs_unseen_shapes.csv, ml_metrics.txt

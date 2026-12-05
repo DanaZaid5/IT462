@@ -82,14 +82,24 @@ object MachineLearning {
     // Columns that describe or are derived from the target: never inputs
     val targetDerived = Set("Attack_type", "attack_family", "traffic_class", "is_attack", "label")
 
+    // ID-like columns are identifiers, not meaningful predictive features.
+    // Match common exact names and any column ending in _id / id.
+    def isIdLike(name: String): Boolean = {
+      val normalized = name.toLowerCase.replaceAll("[^a-z0-9]", "")
+      Set("id", "index", "rowid", "recordid", "flowid", "rownumber", "unnamed0").contains(normalized) ||
+        normalized.endsWith("id")
+    }
+    val idLikeCols = raw.columns.filter(isIdLike).toSet
+
     val catCols = Array("proto", "service", "orig_port_type", "resp_port_type")
       .filter(raw.columns.contains)
 
-    // Numeric inputs = every numeric column that is not target-derived.
+    // Numeric inputs = every numeric column that is not target-derived and not ID-like.
     // (The old *_vec one-hot columns from Phase 2 are vectors, so they are
     //  ignored here and the encoders are refitted on the training split.)
     val numCols = raw.schema.fields
-      .filter(f => f.dataType.isInstanceOf[NumericType] && !targetDerived.contains(f.name))
+      .filter(f => f.dataType.isInstanceOf[NumericType] &&
+        !targetDerived.contains(f.name) && !idLikeCols.contains(f.name))
       .map(_.name)
 
     // Some Phase 2 columns contain dots (e.g. "fwd_iat.max"); VectorAssembler
@@ -105,13 +115,33 @@ object MachineLearning {
       catCols.map(c => col(s"`$c`")) ++
       numCols.zip(safeNames).map { case (o, s) => col(s"`$o`").cast("double").alias(s) }
 
-    val data = raw.select(selectExprs: _*).na.fill(0.0, safeNames)
+    val selected = raw.select(selectExprs: _*)
+
+    // Count null numeric values before filling them with zero.
+    val nullCountExprs = safeNames.map { c =>
+      sum(when(col(c).isNull, 1L).otherwise(0L)).alias(c)
+    }
+    val nullCountsRow = if (nullCountExprs.nonEmpty) selected.agg(nullCountExprs.head, nullCountExprs.tail: _*).first() else null
+    val nullCountsByColumn = safeNames.indices.map { i =>
+      safeNames(i) -> (if (nullCountsRow == null || nullCountsRow.isNullAt(i)) 0L else nullCountsRow.getLong(i))
+    }.filter(_._2 > 0L)
+    val totalFilledNulls = nullCountsByColumn.map(_._2).sum
+
+    val data = selected.na.fill(0.0, safeNames)
 
     val total = data.count()
     out("Rows:                  " + total)
     out("Numeric input columns: " + numCols.length)
     out("Categorical inputs:    " + catCols.mkString(", "))
     out("Excluded (derived from the target): " + targetDerived.toSeq.sorted.mkString(", "))
+    out("Excluded (ID-like columns): " + (if (idLikeCols.nonEmpty) idLikeCols.toSeq.sorted.mkString(", ") else "none"))
+    out("Null numeric values filled with 0.0: " + totalFilledNulls)
+    if (nullCountsByColumn.nonEmpty) {
+      out("Nulls filled by numeric column:")
+      nullCountsByColumn.foreach { case (safeName, n) =>
+        out(s"  ${safeToOriginal(safeName)}: $n")
+      }
+    }
 
     val labelNames: Map[Double, String] =
       data.select("label", "Attack_type").distinct().collect()
@@ -228,8 +258,8 @@ object MachineLearning {
       udf((p: Vector) => math.max(0.0, math.min(1.0, 1.0 - idx.map(i => p(i)).sum)))
     }
 
-    case class MultiEval(name: String, trainAcc: Double, trainWF1: Double, acc: Double,
-                         wPrec: Double, wRec: Double, wF1: Double, macroF: Double, fitSec: Double)
+    case class MultiEval(name: String, trainAcc: Double, trainWF1: Double, trainMacroF: Double,
+                         acc: Double, wPrec: Double, wRec: Double, wF1: Double, macroF: Double, fitSec: Double)
     case class BinEval(name: String, precision: Double, recall: Double, f1: Double,
                        falseAlarm: Double, miss: Double, auc: Option[Double], aucPr: Option[Double])
 
@@ -263,7 +293,9 @@ object MachineLearning {
       val mTrain = mcMetrics(trainPreds)
       val mTest  = mcMetrics(testPreds)
       val testLabels = testCounts.keys.toArray.sorted
-      val me = MultiEval(name, mTrain.accuracy, mTrain.weightedFMeasure, mTest.accuracy,
+      val trainLabels = trainCounts.keys.toArray.sorted
+      val me = MultiEval(name, mTrain.accuracy, mTrain.weightedFMeasure,
+        macroF1(mTrain, trainLabels), mTest.accuracy,
         mTest.weightedPrecision, mTest.weightedRecall, mTest.weightedFMeasure,
         macroF1(mTest, testLabels), fitSec)
       val be = binaryEval(name, testPreds, hasProb)
@@ -317,9 +349,9 @@ object MachineLearning {
     // 4. Results tables
     // ======================================================================
     header("4. Model comparison - multiclass (12 classes)")
-    out(f"${"model"}%-28s ${"tr.acc"}%7s ${"tr.wF1"}%7s | ${"acc"}%7s ${"w.prec"}%7s ${"w.rec"}%7s ${"w.F1"}%7s ${"macroF1"}%8s")
+    out(f"${"model"}%-28s ${"tr.acc"}%7s ${"tr.wF1"}%7s ${"tr.macro"}%8s | ${"te.acc"}%7s ${"te.wF1"}%7s ${"te.macro"}%8s")
     results.foreach { case (m, _, _) =>
-      out(f"${m.name}%-28s ${m.trainAcc}%7.4f ${m.trainWF1}%7.4f | ${m.acc}%7.4f ${m.wPrec}%7.4f ${m.wRec}%7.4f ${m.wF1}%7.4f ${m.macroF}%8.4f")
+      out(f"${m.name}%-28s ${m.trainAcc}%7.4f ${m.trainWF1}%7.4f ${m.trainMacroF}%8.4f | ${m.acc}%7.4f ${m.wF1}%7.4f ${m.macroF}%8.4f")
     }
 
     header("5. Model comparison - binary view (attack = positive class)")
@@ -331,10 +363,11 @@ object MachineLearning {
     out("falseAl = normal flows flagged as attacks; miss = attack flows classified as normal")
 
     writeFile("results/ml_model_comparison.csv",
-      Seq("model,train_accuracy,train_weighted_f1,test_accuracy,test_weighted_precision,test_weighted_recall,test_weighted_f1,test_macro_f1,binary_attack_precision,binary_attack_recall,binary_attack_f1,binary_false_alarm_rate,binary_miss_rate,binary_auc_roc,fit_seconds") ++
+      Seq("model,train_accuracy,train_weighted_f1,train_macro_f1,test_accuracy,test_weighted_precision,test_weighted_recall,test_weighted_f1,test_macro_f1,binary_attack_precision,binary_attack_recall,binary_attack_f1,binary_false_alarm_rate,binary_miss_rate,binary_auc_roc,binary_auc_pr,fit_seconds") ++
       results.map { case (m, b, _) =>
-        Seq(m.name, m.trainAcc, m.trainWF1, m.acc, m.wPrec, m.wRec, m.wF1, m.macroF,
-            b.precision, b.recall, b.f1, b.falseAlarm, b.miss, b.auc.getOrElse(Double.NaN), m.fitSec).mkString(",")
+        Seq(m.name, m.trainAcc, m.trainWF1, m.trainMacroF, m.acc, m.wPrec, m.wRec, m.wF1, m.macroF,
+            b.precision, b.recall, b.f1, b.falseAlarm, b.miss, b.auc.getOrElse(Double.NaN),
+            b.aucPr.getOrElse(Double.NaN), m.fitSec).mkString(",")
       })
 
     // ---- Per-class results of the primary model ---------------------------
@@ -385,9 +418,11 @@ object MachineLearning {
     writeFile("results/ml_feature_importance.csv",
       Seq("feature,rf_importance") ++ rfRanked.map { case (n, v) => s"$n,$v" })
 
-    header("9. Decision Tree (w) - features used by the tree")
-    featureNames.zip(dtModel.featureImportances.toArray).sortBy(-_._2).take(10)
-      .foreach { case (n, v) => out(f"  $n%-40s ${v}%.4f") }
+    header("9. Decision Tree (w) - feature importances")
+    val dtRanked = featureNames.zip(dtModel.featureImportances.toArray).sortBy(-_._2)
+    dtRanked.take(10).foreach { case (n, v) => out(f"  $n%-40s ${v}%.4f") }
+    writeFile("results/ml_decision_tree_importance.csv",
+      Seq("feature,decision_tree_importance") ++ dtRanked.map { case (n, v) => s"$n,$v" })
     out("Tree depth: " + dtModel.depth + ", nodes: " + dtModel.numNodes)
 
     header("10. Logistic Regression (w) - mean |coefficient| over the 12 classes (inputs are standardized)")
@@ -396,6 +431,12 @@ object MachineLearning {
       (0 until coef.numRows).map(i => math.abs(coef(i, j))).sum / coef.numRows
     }
     featureNames.zip(meanAbs).sortBy(-_._2).take(10).foreach { case (n, v) => out(f"  $n%-40s ${v}%.4f") }
+    val lrCoefficientLines = scala.collection.mutable.ArrayBuffer("class,feature,coefficient")
+    for (classIndex <- 0 until coef.numRows; featureIndex <- 0 until coef.numCols) {
+      val className = labelNames.getOrElse(classIndex.toDouble, classIndex.toString)
+      lrCoefficientLines += s"${className},${featureNames(featureIndex)},${coef(classIndex, featureIndex)}"
+    }
+    writeFile("results/ml_logistic_regression_coefficients.csv", lrCoefficientLines.toList)
 
     // ======================================================================
     // 11. How much of the test score can be explained by near-copies?
@@ -445,7 +486,8 @@ object MachineLearning {
     rfModel.write.overwrite().save("models/random_forest")
     out("Saved: models/prep_pipeline, models/random_forest")
     out("Saved: results/ml_model_comparison.csv, ml_per_class_metrics.csv, ml_confusion_matrix.csv,")
-    out("        ml_feature_importance.csv, ml_seen_vs_unseen_shapes.csv, ml_metrics.txt")
+    out("        ml_feature_importance.csv, ml_decision_tree_importance.csv,")
+    out("        ml_logistic_regression_coefficients.csv, ml_seen_vs_unseen_shapes.csv, ml_metrics.txt")
     writeFile("results/ml_metrics.txt", Seq(log.toString))
 
     spark.stop()

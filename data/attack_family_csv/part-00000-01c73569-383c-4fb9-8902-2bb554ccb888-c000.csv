@@ -1,0 +1,13 @@
+Attack_type,attack_family,traffic_class
+MQTT_Publish,IoT device traffic,Normal
+Thing_Speak,IoT device traffic,Normal
+Wipro_bulb,IoT device traffic,Normal
+DOS_SYN_Hping,Denial of service (DoS/DDoS),Attack
+DDOS_Slowloris,Denial of service (DoS/DDoS),Attack
+NMAP_UDP_SCAN,Reconnaissance,Attack
+NMAP_XMAS_TREE_SCAN,Reconnaissance,Attack
+NMAP_OS_DETECTION,Reconnaissance,Attack
+NMAP_TCP_scan,Reconnaissance,Attack
+NMAP_FIN_SCAN,Reconnaissance,Attack
+Metasploit_Brute_Force_SSH,Brute force,Attack
+ARP_poisioning,Spoofing (man-in-the-middle),Attack
