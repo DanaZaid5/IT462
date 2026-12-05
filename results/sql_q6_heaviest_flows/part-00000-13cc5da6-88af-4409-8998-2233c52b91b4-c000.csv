@@ -1,0 +1,7 @@
+Attack_type,traffic_class,heavy_flows,pct_of_heavy_flows,class_flows,pct_of_class,max_pkts
+ARP_poisioning,Attack,996,88.85,7625,13.06,5948.0
+Thing_Speak,Normal,74,6.60,7654,0.97,307.0
+Wipro_bulb,Normal,46,4.10,219,21.00,4345.0
+MQTT_Publish,Normal,2,0.18,4142,0.05,11773.0
+NMAP_UDP_SCAN,Attack,2,0.18,2584,0.08,903.0
+Metasploit_Brute_Force_SSH,Attack,1,0.09,36,2.78,68.0

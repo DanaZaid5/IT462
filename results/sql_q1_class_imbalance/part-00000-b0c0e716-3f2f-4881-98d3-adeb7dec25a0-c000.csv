@@ -1,0 +1,13 @@
+size_rank,Attack_type,attack_family,flows,pct_of_flows,cumulative_pct,majority_to_class_ratio,approx_test_rows_30pct
+1,DOS_SYN_Hping,Denial of service (DoS/DDoS),90089,76.40,76.40,1.0,27027
+2,Thing_Speak,IoT device traffic,7654,6.49,82.89,11.8,2296
+3,ARP_poisioning,Spoofing (man-in-the-middle),7625,6.47,89.35,11.8,2288
+4,MQTT_Publish,IoT device traffic,4142,3.51,92.87,21.8,1243
+5,NMAP_UDP_SCAN,Reconnaissance,2584,2.19,95.06,34.9,775
+6,NMAP_XMAS_TREE_SCAN,Reconnaissance,2010,1.70,96.76,44.8,603
+7,NMAP_OS_DETECTION,Reconnaissance,2000,1.70,98.46,45.0,600
+8,NMAP_TCP_scan,Reconnaissance,1002,0.85,99.31,89.9,301
+9,DDOS_Slowloris,Denial of service (DoS/DDoS),533,0.45,99.76,169.0,160
+10,Wipro_bulb,IoT device traffic,219,0.19,99.95,411.4,66
+11,Metasploit_Brute_Force_SSH,Brute force,36,0.03,99.98,2502.5,11
+12,NMAP_FIN_SCAN,Reconnaissance,28,0.02,100.00,3217.5,8

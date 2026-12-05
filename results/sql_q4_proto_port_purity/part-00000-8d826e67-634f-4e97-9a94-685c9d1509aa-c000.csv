@@ -1,0 +1,7 @@
+proto,resp_port_type,flows,classes_present,pct_attack,dominant_class,dominant_pct
+tcp,well_known,97152,12,96.19,DOS_SYN_Hping,92.73
+tcp,registered,8165,7,48.51,MQTT_Publish,50.68
+udp,well_known,8130,8,51.14,Thing_Speak,48.23
+udp,registered,3764,6,98.27,ARP_poisioning,52.79
+udp,dynamic,402,2,87.31,NMAP_UDP_SCAN,87.31
+tcp,dynamic,275,3,100.00,NMAP_OS_DETECTION,40.00

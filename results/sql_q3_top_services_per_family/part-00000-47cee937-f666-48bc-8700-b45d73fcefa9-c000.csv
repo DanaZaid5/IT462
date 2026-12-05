@@ -1,0 +1,16 @@
+attack_family,rank_in_family,service,flows,pct_of_family
+Brute force,1,ssh,28,77.78
+Brute force,2,dns,7,19.44
+Brute force,3,http,1,2.78
+Denial of service (DoS/DDoS),1,unknown,90095,99.42
+Denial of service (DoS/DDoS),2,http,523,0.58
+Denial of service (DoS/DDoS),3,dns,3,0.00
+IoT device traffic,1,mqtt,4132,34.39
+IoT device traffic,2,dns,3869,32.20
+IoT device traffic,3,http,2495,20.77
+Reconnaissance,1,unknown,7442,97.61
+Reconnaissance,2,http,141,1.85
+Reconnaissance,3,dns,32,0.42
+Spoofing (man-in-the-middle),1,dns,5533,72.56
+Spoofing (man-in-the-middle),2,ssl,1459,19.13
+Spoofing (man-in-the-middle),3,unknown,486,6.37

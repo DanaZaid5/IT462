@@ -1,0 +1,13 @@
+Attack_type,flows,distinct_shapes,pct_distinct,cv_pkts,cv_duration
+DOS_SYN_Hping,90089,2,0.00,0.16,0.72
+NMAP_OS_DETECTION,2000,3,0.15,0.0,0.88
+NMAP_XMAS_TREE_SCAN,2010,8,0.40,0.12,43.05
+MQTT_Publish,4142,21,0.51,9.9,0.56
+NMAP_TCP_scan,1002,6,0.60,0.06,14.29
+NMAP_UDP_SCAN,2584,21,0.81,11.92,33.72
+Thing_Speak,7654,153,2.00,1.02,5.57
+DDOS_Slowloris,533,19,3.56,0.43,0.96
+ARP_poisioning,7625,602,7.90,5.94,6.76
+NMAP_FIN_SCAN,28,4,14.29,1.27,4.61
+Metasploit_Brute_Force_SSH,36,8,22.22,0.53,1.7
+Wipro_bulb,219,90,41.10,4.43,4.79

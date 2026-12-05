@@ -1,0 +1,5 @@
+pair,Attack_type,flows,avg_syn,avg_rst,avg_ack,avg_fin,avg_fwd_init_win,distinct_fwd_init_win,avg_fwd_header_max,pct_orig_well_known,pct_resp_well_known
+A: SYN flood vs TCP scan,DOS_SYN_Hping,90089,1.0,0.9,0.9,0.0,64.0,1,20.0,1.4,100.0
+A: SYN flood vs TCP scan,NMAP_TCP_scan,1002,1.0,1.0,1.01,0.0,64112.8,2,40.0,0.0,15.4
+B: XMAS scan vs OS detection,NMAP_XMAS_TREE_SCAN,2010,0.0,0.99,1.0,1.0,1053.9,3,20.0,0.0,15.7
+B: XMAS scan vs OS detection,NMAP_OS_DETECTION,2000,0.0,1.0,1.0,0.0,1024.0,1,20.0,0.0,15.4
