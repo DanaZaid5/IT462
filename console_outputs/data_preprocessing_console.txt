@@ -1076,4 +1076,243 @@ Saved: data/standardized_dataset.parquet (log + encoded + Z-score scaled)
 Saved: data/attack_family_csv            (lookup table, 12 rows)
 Saved: results/preprocessed_snapshot_csv (12-row snapshot, one per class)
 
+scala> val args: Array[String] = Array()
+Loading RDDOperations.scala...
+import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.functions._
+import org.apache.spark.rdd.RDD
+import org.apache.hadoop.fs.{FileSystem, Path}
+class Flow
+object RDDOperations
+
+scala> ============================================================
+0. Dataset loaded as an RDD
+============================================================
+Flows loaded:                 117922
+Flows with at least 1 packet: 117922
+First flow: Flow(MQTT_Publish,IoT device traffic,Normal,tcp,mqtt,dynamic,registered,31.917397,9.0,5.0,14.0,0.6428571428571429,0.14285714285714285,0.07142857142857142)
+============================================================
+1. Per-class volume statistics (reduceByKey)
+============================================================
+DOS_SYN_Hping                flows=  90089  avgDuration=    0.0000 s  avgPkts=      1.90  maxPkts=         2
+Thing_Speak                  flows=   7654  avgDuration=    0.9695 s  avgPkts=     10.04  maxPkts=       307
+ARP_poisioning               flows=   7625  avgDuration=   16.1541 s  avgPkts=     17.24  maxPkts=      5948
+MQTT_Publish                 flows=   4142  avgDuration=   43.4389 s  avgPkts=     18.47  maxPkts=     11773
+NMAP_UDP_SCAN                flows=   2584  avgDuration=    0.7395 s  avgPkts=      2.08  maxPkts=       903
+NMAP_XMAS_TREE_SCAN          flows=   2010  avgDuration=    0.0012 s  avgPkts=      2.00  maxPkts=        12
+NMAP_OS_DETECTION            flows=   2000  avgDuration=    0.0000 s  avgPkts=      2.00  maxPkts=         2
+NMAP_TCP_scan                flows=   1002  avgDuration=    0.0000 s  avgPkts=      2.01  maxPkts=         4
+DDOS_Slowloris               flows=    533  avgDuration=   14.7267 s  avgPkts=     11.10  maxPkts=        21
+Wipro_bulb                   flows=    219  avgDuration=  587.7117 s  avgPkts=     96.53  maxPkts=      4345
+Metasploit_Brute_Force_SSH   flows=     36  avgDuration=    3.0901 s  avgPkts=     23.47  maxPkts=        68
+NMAP_FIN_SCAN                flows=     28  avgDuration=    0.0236 s  avgPkts=      1.54  maxPkts=        11
+============================================================
+2. Behaviour profile per class (aggregateByKey)
+============================================================
+NMAP_UDP_SCAN                one-way flows= 99.38%  avgSynRatio=0.0142  avgRstRatio=0.0066
+NMAP_FIN_SCAN                one-way flows= 85.71%  avgSynRatio=0.0065  avgRstRatio=0.0000
+ARP_poisioning               one-way flows= 31.84%  avgSynRatio=0.0285  avgRstRatio=0.0087
+DDOS_Slowloris               one-way flows= 19.32%  avgSynRatio=0.2154  avgRstRatio=0.0375
+Wipro_bulb                   one-way flows= 11.42%  avgSynRatio=0.0792  avgRstRatio=0.0763
+DOS_SYN_Hping                one-way flows= 10.17%  avgSynRatio=0.5508  avgRstRatio=0.4492
+Metasploit_Brute_Force_SSH   one-way flows=  8.33%  avgSynRatio=0.0599  avgRstRatio=0.0023
+Thing_Speak                  one-way flows=  1.96%  avgSynRatio=0.0655  avgRstRatio=0.0105
+NMAP_XMAS_TREE_SCAN          one-way flows=  0.60%  avgSynRatio=0.0001  avgRstRatio=0.4960
+NMAP_TCP_scan                one-way flows=  0.20%  avgSynRatio=0.4990  avgRstRatio=0.4983
+MQTT_Publish                 one-way flows=  0.10%  avgSynRatio=0.1294  avgRstRatio=0.0651
+NMAP_OS_DETECTION            one-way flows=  0.00%  avgSynRatio=0.0000  avgRstRatio=0.5000
+============================================================
+3. Family-level statistics (join + reduceByKey)
+============================================================
+Denial of service (DoS/DDoS)     flows=  90622  avgDuration=    0.0866 s  avgPkts=      1.95
+IoT device traffic               flows=  12015  avgDuration=   26.3049 s  avgPkts=     14.52
+Spoofing (man-in-the-middle)     flows=   7625  avgDuration=   16.1541 s  avgPkts=     17.24
+Reconnaissance                   flows=   7624  avgDuration=    0.2510 s  avgPkts=      2.03
+Brute force                      flows=     36  avgDuration=    3.0901 s  avgPkts=     23.47
+Flows after join: 117922 | flows before: 117922  -> OK, no flows lost
+============================================================
+4. Median packets per flow by family (groupByKey)
+============================================================
+Brute force                      median packets per flow = 27.0
+IoT device traffic               median packets per flow = 12.0
+Spoofing (man-in-the-middle)     median packets per flow = 4.0
+Denial of service (DoS/DDoS)     median packets per flow = 2.0
+Reconnaissance                   median packets per flow = 2.0
+============================================================
+5. Top categorical values by traffic class (flatMap)
+============================================================
+Top values for traffic_class = Attack
+  service=unknown                   98023
+  proto=tcp                         97690
+  resp_port=well_known              97621
+  orig_port=registered              74970
+  orig_port=dynamic                 29692
+  proto=udp                          8208
+  resp_port=registered               7660
+  service=dns                        5575
+Top values for traffic_class = Normal
+  proto=tcp                          7902
+  resp_port=well_known               7695
+  orig_port=registered               6962
+  orig_port=dynamic                  5008
+  resp_port=registered               4269
+  service=mqtt                       4132
+  proto=udp                          4088
+  service=dns                        3869
+============================================================
+6. Distinct services per family (distinct + countByKey)
+============================================================
+IoT device traffic               distinct services = 8
+Spoofing (man-in-the-middle)     distinct services = 6
+Reconnaissance                   distinct services = 6
+Denial of service (DoS/DDoS)     distinct services = 4
+Brute force                      distinct services = 3
+============================================================
+7. Rare classes (sortByKey + broadcast + takeSample)
+============================================================
+Three rarest classes: NMAP_FIN_SCAN (28 flows), Metasploit_Brute_Force_SSH (36 flows), Wipro_bulb (219 flows)
+Random sample of rare-class flows:
+  Wipro_bulb                   pkts=     2  fwdRatio=0.50  synRatio=0.000  resp_port=well_known
+  Metasploit_Brute_Force_SSH   pkts=    28  fwdRatio=0.54  synRatio=0.071  resp_port=well_known
+  Metasploit_Brute_Force_SSH   pkts=     4  fwdRatio=1.00  synRatio=0.000  resp_port=registered
+  Wipro_bulb                   pkts=     1  fwdRatio=1.00  synRatio=1.000  resp_port=well_known
+  Wipro_bulb                   pkts=     2  fwdRatio=0.00  synRatio=0.000  resp_port=well_known
+  NMAP_FIN_SCAN                pkts=     1  fwdRatio=1.00  synRatio=0.000  resp_port=well_known
+Rare-class average packets per flow:
+  Wipro_bulb                   avgPkts=96.53
+  Metasploit_Brute_Force_SSH   avgPkts=23.47
+  NMAP_FIN_SCAN                avgPkts=1.54
+============================================================
+8. Heaviest flow and duration distribution (reduce + histogram)
+============================================================
+Flow with the most packets: MQTT_Publish (11773 packets, 56.05 s)
+Histogram of log10(1 + flow_duration):
+  [  0.00,   0.72)    112011 flows
+  [  0.72,   1.45)      1745 flows
+  [  1.45,   2.17)      3817 flows
+  [  2.17,   2.89)       329 flows
+  [  2.89,   3.61)         8 flows
+  [  3.61,   4.34)        12 flows
+============================================================
+Saving results
+============================================================
+Saved: results/rdd_class_stats    (attack_type, flows, avg_duration_s, avg_pkts, max_pkts)
+Saved: results/rdd_class_profile  (attack_type, flows, one_way_pct, avg_syn_ratio, avg_rst_ratio)
+Saved: results/rdd_family_stats   (family, flows, avg_duration_s, avg_pkts, max_pkts)
+
+scala> ============================================================
+0. Dataset loaded as an RDD
+============================================================
+Flows loaded:                 117922
+Flows with at least 1 packet: 117922
+First flow: Flow(MQTT_Publish,IoT device traffic,Normal,tcp,mqtt,dynamic,registered,31.917397,9.0,5.0,14.0,0.6428571428571429,0.14285714285714285,0.07142857142857142)
+============================================================
+1. Per-class volume statistics (reduceByKey)
+============================================================
+DOS_SYN_Hping                flows=  90089  avgDuration=    0.0000 s  avgPkts=      1.90  maxPkts=         2
+Thing_Speak                  flows=   7654  avgDuration=    0.9695 s  avgPkts=     10.04  maxPkts=       307
+ARP_poisioning               flows=   7625  avgDuration=   16.1541 s  avgPkts=     17.24  maxPkts=      5948
+MQTT_Publish                 flows=   4142  avgDuration=   43.4389 s  avgPkts=     18.47  maxPkts=     11773
+NMAP_UDP_SCAN                flows=   2584  avgDuration=    0.7395 s  avgPkts=      2.08  maxPkts=       903
+NMAP_XMAS_TREE_SCAN          flows=   2010  avgDuration=    0.0012 s  avgPkts=      2.00  maxPkts=        12
+NMAP_OS_DETECTION            flows=   2000  avgDuration=    0.0000 s  avgPkts=      2.00  maxPkts=         2
+NMAP_TCP_scan                flows=   1002  avgDuration=    0.0000 s  avgPkts=      2.01  maxPkts=         4
+DDOS_Slowloris               flows=    533  avgDuration=   14.7267 s  avgPkts=     11.10  maxPkts=        21
+Wipro_bulb                   flows=    219  avgDuration=  587.7117 s  avgPkts=     96.53  maxPkts=      4345
+Metasploit_Brute_Force_SSH   flows=     36  avgDuration=    3.0901 s  avgPkts=     23.47  maxPkts=        68
+NMAP_FIN_SCAN                flows=     28  avgDuration=    0.0236 s  avgPkts=      1.54  maxPkts=        11
+============================================================
+2. Behaviour profile per class (aggregateByKey)
+============================================================
+NMAP_UDP_SCAN                one-way flows= 99.38%  avgSynRatio=0.0142  avgRstRatio=0.0066
+NMAP_FIN_SCAN                one-way flows= 85.71%  avgSynRatio=0.0065  avgRstRatio=0.0000
+ARP_poisioning               one-way flows= 31.84%  avgSynRatio=0.0285  avgRstRatio=0.0087
+DDOS_Slowloris               one-way flows= 19.32%  avgSynRatio=0.2154  avgRstRatio=0.0375
+Wipro_bulb                   one-way flows= 11.42%  avgSynRatio=0.0792  avgRstRatio=0.0763
+DOS_SYN_Hping                one-way flows= 10.17%  avgSynRatio=0.5508  avgRstRatio=0.4492
+Metasploit_Brute_Force_SSH   one-way flows=  8.33%  avgSynRatio=0.0599  avgRstRatio=0.0023
+Thing_Speak                  one-way flows=  1.96%  avgSynRatio=0.0655  avgRstRatio=0.0105
+NMAP_XMAS_TREE_SCAN          one-way flows=  0.60%  avgSynRatio=0.0001  avgRstRatio=0.4960
+NMAP_TCP_scan                one-way flows=  0.20%  avgSynRatio=0.4990  avgRstRatio=0.4983
+MQTT_Publish                 one-way flows=  0.10%  avgSynRatio=0.1294  avgRstRatio=0.0651
+NMAP_OS_DETECTION            one-way flows=  0.00%  avgSynRatio=0.0000  avgRstRatio=0.5000
+============================================================
+3. Family-level statistics (join + reduceByKey)
+============================================================
+Denial of service (DoS/DDoS)     flows=  90622  avgDuration=    0.0866 s  avgPkts=      1.95
+IoT device traffic               flows=  12015  avgDuration=   26.3049 s  avgPkts=     14.52
+Spoofing (man-in-the-middle)     flows=   7625  avgDuration=   16.1541 s  avgPkts=     17.24
+Reconnaissance                   flows=   7624  avgDuration=    0.2510 s  avgPkts=      2.03
+Brute force                      flows=     36  avgDuration=    3.0901 s  avgPkts=     23.47
+Flows after join: 117922 | flows before: 117922  -> OK, no flows lost
+============================================================
+4. Median packets per flow by family (groupByKey)
+============================================================
+Brute force                      median packets per flow = 27.0
+IoT device traffic               median packets per flow = 12.0
+Spoofing (man-in-the-middle)     median packets per flow = 4.0
+Denial of service (DoS/DDoS)     median packets per flow = 2.0
+Reconnaissance                   median packets per flow = 2.0
+============================================================
+5. Top categorical values by traffic class (flatMap)
+============================================================
+Top values for traffic_class = Attack
+  service=unknown                   98023
+  proto=tcp                         97690
+  resp_port=well_known              97621
+  orig_port=registered              74970
+  orig_port=dynamic                 29692
+  proto=udp                          8208
+  resp_port=registered               7660
+  service=dns                        5575
+Top values for traffic_class = Normal
+  proto=tcp                          7902
+  resp_port=well_known               7695
+  orig_port=registered               6962
+  orig_port=dynamic                  5008
+  resp_port=registered               4269
+  service=mqtt                       4132
+  proto=udp                          4088
+  service=dns                        3869
+============================================================
+6. Distinct services per family (distinct + countByKey)
+============================================================
+IoT device traffic               distinct services = 8
+Spoofing (man-in-the-middle)     distinct services = 6
+Reconnaissance                   distinct services = 6
+Denial of service (DoS/DDoS)     distinct services = 4
+Brute force                      distinct services = 3
+============================================================
+7. Rare classes (sortByKey + broadcast + takeSample)
+============================================================
+Three rarest classes: NMAP_FIN_SCAN (28 flows), Metasploit_Brute_Force_SSH (36 flows), Wipro_bulb (219 flows)
+Random sample of rare-class flows:
+  Wipro_bulb                   pkts=     2  fwdRatio=0.50  synRatio=0.000  resp_port=well_known
+  Metasploit_Brute_Force_SSH   pkts=    28  fwdRatio=0.54  synRatio=0.071  resp_port=well_known
+  Metasploit_Brute_Force_SSH   pkts=     4  fwdRatio=1.00  synRatio=0.000  resp_port=registered
+  Wipro_bulb                   pkts=     1  fwdRatio=1.00  synRatio=1.000  resp_port=well_known
+  Wipro_bulb                   pkts=     2  fwdRatio=0.00  synRatio=0.000  resp_port=well_known
+  NMAP_FIN_SCAN                pkts=     1  fwdRatio=1.00  synRatio=0.000  resp_port=well_known
+Rare-class average packets per flow:
+  Wipro_bulb                   avgPkts=96.53
+  Metasploit_Brute_Force_SSH   avgPkts=23.47
+  NMAP_FIN_SCAN                avgPkts=1.54
+============================================================
+8. Heaviest flow and duration distribution (reduce + histogram)
+============================================================
+Flow with the most packets: MQTT_Publish (11773 packets, 56.05 s)
+Histogram of log10(1 + flow_duration):
+  [  0.00,   0.72)    112011 flows
+  [  0.72,   1.45)      1745 flows
+  [  1.45,   2.17)      3817 flows
+  [  2.17,   2.89)       329 flows
+  [  2.89,   3.61)         8 flows
+  [  3.61,   4.34)        12 flows
+============================================================
+Saving results
+============================================================
+Saved: results/rdd_class_stats    (attack_type, flows, avg_duration_s, avg_pkts, max_pkts)
+Saved: results/rdd_class_profile  (attack_type, flows, one_way_pct, avg_syn_ratio, avg_rst_ratio)
+Saved: results/rdd_family_stats   (family, flows, avg_duration_s, avg_pkts, max_pkts)
+
 scala> 
