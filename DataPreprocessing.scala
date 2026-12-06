@@ -8,6 +8,15 @@ import org.apache.spark.ml.feature.{VectorAssembler, StringIndexer, StringIndexe
 import org.apache.spark.ml.stat.Correlation
 import org.apache.spark.ml.linalg.Matrix
 
+// ==========================================================================
+// Phase 2 - Data Preprocessing (RT-IoT2022)
+// The four required components, in order:
+//   1. Cleaning        (validation, duplicates, negatives, outliers)
+//   2. Integration     (lookup join with the attack_family table)
+//   3. Reduction       (constant features, correlated features)
+//   4. Transformation  (T1-T6 below)
+// Every step prints simple before/after statistics for the Phase 2 summary.
+// ==========================================================================
 object DataPreprocessing {
 
   def main(args: Array[String]): Unit = {
@@ -18,14 +27,22 @@ object DataPreprocessing {
       .master("local[*]")
       .getOrCreate()
 
+    import spark.implicits._
+
     // Read the dataset
     val df = spark.read
       .option("header", "true")
       .option("inferSchema", "true")
-      .csv("RT_IOT2022.csv")
+      .csv("data/raw/RT_IOT2022.csv")
       .drop("_c0")
 
-    // Show basic dataset information
+    // Columns that describe or are derived from the target.
+    // They are never model inputs (target leakage).
+    val nonFeatureColumns = Seq("Attack_type", "attack_family", "traffic_class")
+
+    // ======================================
+    // Basic dataset information
+    // ======================================
     println("======================================")
     println("RT-IoT2022 Dataset")
     println("======================================")
@@ -50,6 +67,19 @@ object DataPreprocessing {
     println("======================================")
 
     df.show(5, false)
+
+    // Class distribution of the raw data (exact label spelling is needed
+    // for the attack_family mapping in the integration step)
+    println("======================================")
+    println("Attack_type Classes (raw data)")
+    println("======================================")
+
+    df.groupBy("Attack_type").count().orderBy(desc("count")).show(50, false)
+
+    // ======================================
+    // 1. CLEANING
+    // ======================================
+
     // Check for missing values
     println("======================================")
     println("Missing Values")
@@ -60,6 +90,12 @@ object DataPreprocessing {
     }
 
     df.select(missingValues: _*).show(false)
+
+    // Label consistency: labels with leading/trailing spaces
+    val untrimmedLabels =
+      df.filter(col("Attack_type") =!= trim(col("Attack_type"))).count()
+    println("Attack_type labels with leading/trailing spaces: " + untrimmedLabels)
+
     // Check for duplicate rows
     println("======================================")
     println("Duplicate Rows")
@@ -80,6 +116,27 @@ object DataPreprocessing {
 
     println("Rows after cleaning: " + cleanedDf.count())
     println("Columns after cleaning: " + cleanedDf.columns.length)
+    println("Rows removed: " + (totalRows - cleanedDf.count()) +
+            f" (${100.0 * (totalRows - cleanedDf.count()) / totalRows}%.2f%%)")
+
+    // Duplicates per class: shows whether removing duplicates
+    // hurts the rare classes
+    val rowsBefore = df.groupBy("Attack_type").count()
+      .withColumnRenamed("count", "rows_before")
+    val rowsAfter = cleanedDf.groupBy("Attack_type").count()
+      .withColumnRenamed("count", "rows_after")
+
+    println("Rows per Attack_type before and after duplicate removal:")
+    rowsBefore
+      .join(rowsAfter, Seq("Attack_type"), "left")
+      .withColumn("rows_after", coalesce(col("rows_after"), lit(0L)))
+      .withColumn("rows_removed", col("rows_before") - col("rows_after"))
+      .withColumn(
+        "pct_removed",
+        round(col("rows_removed") * 100.0 / col("rows_before"), 2)
+      )
+      .orderBy(desc("rows_before"))
+      .show(50, false)
 
     // Check for negative values
     println("======================================")
@@ -90,21 +147,25 @@ object DataPreprocessing {
       cleanedDf.schema(c).dataType.isInstanceOf[NumericType]
     }
 
+    var columnsWithNegatives = 0
     numericColumns.foreach { c =>
       val count = cleanedDf
         .filter(col(s"`$c`") < 0)
         .count()
 
       if (count > 0) {
+        columnsWithNegatives += 1
         println(c + ": " + count)
       }
     }
+    println("Numeric columns containing negative values: " + columnsWithNegatives)
 
     // Check for outliers using IQR
     println("======================================")
     println("Outliers (IQR Method)")
     println("======================================")
 
+    var columnsWithOutliers = 0
     numericColumns.foreach { c =>
 
       val tempDf = cleanedDf
@@ -130,23 +191,114 @@ object DataPreprocessing {
         .count()
 
       if (outlierCount > 0) {
+        columnsWithOutliers += 1
         println(c + ": " + outlierCount + " outliers")
       }
     }
+    println("Numeric columns with outliers: " + columnsWithOutliers +
+            " of " + numericColumns.length + " (outliers are kept, see T3)")
+
     // ======================================
-    // Data Reduction - Step 1: Constant Features
+    // 2. INTEGRATION (lookup join)
+    // RT-IoT2022 is one flat file with no keys and no second source, so
+    // integration is done as a lookup join: a small table that maps each
+    // Attack_type to an attack family and a traffic class.
+    // The lookup is derived from the label itself, so it adds a grouping
+    // level for analysis (SQL/RDD phases) but NO new information about the
+    // flows. Its columns are never used as model inputs.
+    // ======================================
+    println("======================================")
+    println("Data Integration - attack_family Lookup Table")
+    println("======================================")
+
+    // Built by the team from the attack scenarios and device traffic
+    // described on the UCI dataset page. The 12 labels below are the exact
+    // spellings found in RT_IOT2022.csv (the UCI page lists slightly
+    // different names and an extra class, Amazon-Alexa, that is not in the
+    // file). The check below stops the run if a label is missing.
+    val attackFamily = Seq(
+      ("MQTT_Publish",               "IoT device traffic",           "Normal"),
+      ("Thing_Speak",                "IoT device traffic",           "Normal"),
+      ("Wipro_bulb",                 "IoT device traffic",           "Normal"),
+      ("DOS_SYN_Hping",              "Denial of service (DoS/DDoS)", "Attack"),
+      ("DDOS_Slowloris",             "Denial of service (DoS/DDoS)", "Attack"),
+      ("NMAP_UDP_SCAN",              "Reconnaissance",               "Attack"),
+      ("NMAP_XMAS_TREE_SCAN",        "Reconnaissance",               "Attack"),
+      ("NMAP_OS_DETECTION",          "Reconnaissance",               "Attack"),
+      ("NMAP_TCP_scan",              "Reconnaissance",               "Attack"),
+      ("NMAP_FIN_SCAN",              "Reconnaissance",               "Attack"),
+      ("Metasploit_Brute_Force_SSH", "Brute force",                  "Attack"),
+      ("ARP_poisioning",             "Spoofing (man-in-the-middle)", "Attack")
+    ).toDF("Attack_type", "attack_family", "traffic_class")
+
+    println("attack_family lookup table (" + attackFamily.count() + " rows):")
+    attackFamily.show(50, false)
+
+    val dataLabels = cleanedDf.select("Attack_type").distinct()
+
+    // Labels in the data that the mapping does not know
+    val unmatchedLabels = dataLabels
+      .join(attackFamily, Seq("Attack_type"), "left_anti")
+      .collect()
+      .map(_.getString(0))
+
+    // Labels in the mapping that never occur in the data
+    val unusedLabels = attackFamily
+      .join(dataLabels, Seq("Attack_type"), "left_anti")
+      .collect()
+      .map(_.getString(0))
+
+    println("Labels in the data but not in the mapping: " +
+            (if (unmatchedLabels.isEmpty) "none" else unmatchedLabels.mkString(", ")))
+    println("Labels in the mapping but not in the data: " +
+            (if (unusedLabels.isEmpty) "none" else unusedLabels.mkString(", ")))
+
+    if (unmatchedLabels.nonEmpty) {
+      throw new IllegalStateException(
+        "Attack_type values missing from the attack_family mapping: " +
+        unmatchedLabels.mkString(", ") +
+        ". Fix the spelling in the mapping above and run again.")
+    }
+
+    // Left join: no flow record may be lost or duplicated
+    val integratedDf = cleanedDf
+      .join(broadcast(attackFamily), Seq("Attack_type"), "left")
+      .cache()
+
+    require(
+      integratedDf.count() == cleanedDf.count(),
+      "The join changed the number of rows"
+    )
+
+    println("Rows before join: " + cleanedDf.count())
+    println("Rows after join:  " + integratedDf.count())
+    println("Columns before join: " + cleanedDf.columns.length)
+    println("Columns after join:  " + integratedDf.columns.length)
+
+    println("Flows per traffic class and attack family:")
+    integratedDf
+      .groupBy("traffic_class", "attack_family")
+      .count()
+      .orderBy(desc("count"))
+      .show(false)
+
+    println("Integrated schema:")
+    integratedDf.printSchema()
+
+    // ======================================
+    // 3. REDUCTION - Step 1: Constant Features
     // ======================================
 
     println("======================================")
     println("Data Reduction - Constant Features")
     println("======================================")
 
-    // Exclude the target column from feature reduction
-    val featureColumns = cleanedDf.columns.filter(_ != "Attack_type")
+    // Exclude the target and the columns derived from it
+    val featureColumns = integratedDf.columns.filterNot(c => nonFeatureColumns.contains(c))
 
     // Identify features that contain only one unique value
     val constantColumns = featureColumns.filter { c =>
-      cleanedDf
+      integratedDf
         .select(col(s"`$c`"))
         .distinct()
         .limit(2)
@@ -163,20 +315,19 @@ object DataPreprocessing {
       println("No constant features found.")
     }
     // Remove constant features
-    val reducedDf = cleanedDf.drop(constantColumns: _*)
+    val reducedDf = integratedDf.drop(constantColumns: _*)
 
     println("======================================")
     println("After Constant Feature Removal")
     println("======================================")
 
-    println("Rows after reduction: " + reducedDf.count())
+    println("Rows after reduction: " + reducedDf.count() + " (unchanged, only columns are removed)")
     println("Columns after reduction: " + reducedDf.columns.length)
-
-    println("Removed features:")
-    constantColumns.foreach(println)
+    println("Features removed: " + constantColumns.length +
+            f" (${100.0 * constantColumns.length / featureColumns.length}%.1f%% of the features)")
 
     // ======================================
-    // Data Reduction - Step 2: Correlation-Based Feature Selection
+    // 3. REDUCTION - Step 2: Correlation-Based Feature Selection
     // ======================================
 
     println("======================================")
@@ -254,10 +405,15 @@ object DataPreprocessing {
         )
       }
 
-    // Features selected for removal after inspecting highly correlated groups.
-    // A threshold of |r| >= 0.95 was used to identify candidate pairs.
-    // Only the strongest redundant relationships (approximately |r| >= 0.99)
-    // were selected for removal to avoid excessive information loss.
+    // Two thresholds:
+    //   - flag threshold |r| >= 0.95 (correlationThreshold): candidate pairs
+    //   - drop threshold |r| >= 0.99 (dropThreshold): only these near-exact
+    //     duplicates are reduced to one feature, to avoid losing information.
+    // The 11 features below were chosen from the flagged pairs; the check
+    // after the list confirms that each one has |r| >= dropThreshold with a
+    // feature that is KEPT.
+    // NOTE: if a feature below was already removed as a constant feature,
+    // drop() simply ignores it.
     val correlationDropColumns = Array(
       "flow_iat.tot",
       "fwd_iat.tot",
@@ -272,9 +428,32 @@ object DataPreprocessing {
       "bwd_pkts_payload.tot"
     )
 
+    val dropThreshold = 0.99
+
+    println(f"Flag threshold: |r| >= $correlationThreshold%.2f   " +
+            f"Drop threshold: |r| >= $dropThreshold%.2f")
+    println("Check: strongest correlation of each removed feature with a kept feature")
+
+    var belowDropThreshold = 0
+    correlationDropColumns.filter(correlationColumns.contains).foreach { dropped =>
+      val i = correlationColumns.indexOf(dropped)
+      val keptPartners = correlationColumns.indices
+        .filter(j => j != i && !correlationDropColumns.contains(correlationColumns(j)))
+        .map(j => (correlationColumns(j), correlationMatrix(i, j)))
+        .filter { case (_, r) => !r.isNaN }
+      val (partner, r) = keptPartners.maxBy { case (_, r) => math.abs(r) }
+      val status = if (math.abs(r) >= dropThreshold) "OK" else "BELOW DROP THRESHOLD"
+      if (math.abs(r) < dropThreshold) belowDropThreshold += 1
+      println(f"  $dropped%-24s kept partner: $partner%-24s r = $r%.4f  $status")
+    }
+    println("Removed features below the drop threshold: " + belowDropThreshold)
+
     // Remove redundant correlated features
     val finalReducedDf =
       reducedDf.drop(correlationDropColumns: _*)
+
+    val featuresBeforeCorrelation = reducedDf.columns.count(c => !nonFeatureColumns.contains(c))
+    val featuresAfterCorrelation = finalReducedDf.columns.count(c => !nonFeatureColumns.contains(c))
 
     println("======================================")
     println("After Correlation-Based Reduction")
@@ -282,7 +461,7 @@ object DataPreprocessing {
 
     println(
       "Rows after correlation reduction: " +
-      finalReducedDf.count()
+      finalReducedDf.count() + " (unchanged, only columns are removed)"
     )
 
     println(
@@ -292,26 +471,26 @@ object DataPreprocessing {
 
     println(
       "Correlation-based features removed: " +
-      correlationDropColumns.length
+      (featuresBeforeCorrelation - featuresAfterCorrelation) +
+      f" (${100.0 * (featuresBeforeCorrelation - featuresAfterCorrelation) / featuresBeforeCorrelation}%.1f%% of the remaining features)"
     )
 
     println("Removed correlated features:")
     correlationDropColumns.foreach(println)
 
-    println(
-      "Final predictive features: " +
-      finalReducedDf.columns.count(_ != "Attack_type")
-    )
+    println("Final predictive features: " + featuresAfterCorrelation)
+    println("Total feature reduction: " + featureColumns.length + " -> " +
+            featuresAfterCorrelation + " features")
 
     // ==========================================================
-    // DATA TRANSFORMATION
+    // 4. DATA TRANSFORMATION
     // ----------------------------------------------------------
     // T1. Data type conversion and consistent categorical formats
     // T2. Feature engineering (domain-relevant features)
     // T3. Log transformation of highly skewed features
     // T4. Encoding categorical variables (StringIndexer + OneHot)
     // T5. Standardization (Z-score)
-    // T6. Save the final datasets + 15-row snapshot
+    // T6. Save the final datasets + snapshot
     // ==========================================================
 
     val columnsBeforeTransformation = finalReducedDf.columns.length
@@ -413,18 +592,21 @@ object DataPreprocessing {
       transformedDf = transformedDf
         .withColumn("rst_flag_ratio", safeRatio(col("flow_RST_flag_count")))
 
-    // Binary target: normal IoT traffic vs. attack.
-    // The three normal-traffic classes come from the dataset documentation;
-    // the class list printed below should be checked against these names.
-    val normalTrafficClasses = Seq("MQTT_Publish", "Thing_Speak", "Wipro_bulb")
-
-    println("Attack_type classes:")
-    transformedDf.groupBy("Attack_type").count().orderBy(desc("count")).show(false)
-
+    // Binary target: normal IoT traffic (0) vs. attack (1).
+    // Taken from the traffic_class column of the attack_family table,
+    // so no class list is hard-coded here. For analysis only, never a
+    // model input.
     transformedDf = transformedDf.withColumn(
       "is_attack",
-      when(col("Attack_type").isin(normalTrafficClasses: _*), 0.0).otherwise(1.0)
+      when(col("traffic_class") === "Normal", 0.0).otherwise(1.0)
     )
+
+    println("Attack_type classes:")
+    transformedDf
+      .groupBy("Attack_type", "attack_family", "traffic_class")
+      .count()
+      .orderBy(desc("count"))
+      .show(50, false)
 
     println("Normal vs attack rows:")
     transformedDf.groupBy("is_attack").count().orderBy("is_attack").show(false)
@@ -518,6 +700,8 @@ object DataPreprocessing {
     //   (index 0 = most frequent class).
     // handleInvalid = "keep" gives unseen categories their own index
     // instead of crashing when the model is applied to new data.
+    // attack_family and traffic_class are NOT encoded: they are derived
+    // from the target and must not be model inputs.
     val categoricalColumns =
       Array("proto", "service", "orig_port_type", "resp_port_type")
 
@@ -580,9 +764,10 @@ object DataPreprocessing {
     // All means and standard deviations are computed in ONE pass
     // instead of one Spark job per column.
     //
-    // NOTE for Phase 5: to avoid data leakage, the ML phase should refit
-    // StandardScaler on the TRAINING split only and read the unscaled
-    // preprocessed dataset. The standardized dataset here shows the
+    // NOTE for Phase 5: to avoid data leakage, the ML phase must split
+    // the data FIRST and refit the scaler (and the encoders) on the
+    // TRAINING split only. It should read the unscaled preprocessed
+    // dataset. The standardized dataset here only shows the
     // transformation for Phase 2.
     val meanStdRow = preprocessedDf.select(
       continuousColumns.zipWithIndex.flatMap { case (c, i) =>
@@ -639,10 +824,24 @@ object DataPreprocessing {
     println("Final schema:")
     preprocessedDf.printSchema()
 
-    // Snapshot of the final dataset (Phase 2 deliverable).
-    // One random row from EACH attack class (12 rows) so the snapshot
-    // shows the variety of the data instead of 15 rows of one class.
+    // Overall summary for the Phase 2 write-up
+    println("======================================")
+    println("Preprocessing Summary")
+    println("======================================")
+    println("Raw rows:                    " + totalRows)
+    println("Rows after duplicate removal: " + cleanedDf.count())
+    println("Raw columns:                 " + df.columns.length)
+    println("Columns after integration:   " + integratedDf.columns.length)
+    println("Features before reduction:   " + featureColumns.length)
+    println("Features after reduction:    " + featuresAfterCorrelation)
+    println("Columns in final dataset:    " + preprocessedDf.columns.length)
+
+    // Snapshot of the final dataset (Phase 2 deliverable, 10-20 rows).
+    // One random row from EACH attack class so the snapshot shows the
+    // variety of the data instead of rows of one class.
     // Seed 42 keeps the same rows on every run.
+    val classCount = preprocessedDf.select("Attack_type").distinct().count()
+
     val classWindow = Window.partitionBy("Attack_type").orderBy(col("rand_key"))
 
     val snapshotRows = preprocessedDf
@@ -654,7 +853,7 @@ object DataPreprocessing {
       .cache()
 
     val snapshotColumns = Seq(
-      "Attack_type", "label", "is_attack",
+      "Attack_type", "attack_family", "traffic_class", "label", "is_attack",
       "proto", "proto_vec", "service", "service_vec",
       "resp_port_type", "flow_duration", "total_pkts",
       "fwd_pkt_ratio", "syn_flag_ratio"
@@ -665,7 +864,7 @@ object DataPreprocessing {
       .select(snapshotColumns.map(c => col(s"`$c`")): _*)
       .show(20, false)
 
-    // Same 12 rows after standardization
+    // Same rows after standardization
     println("Snapshot of the standardized dataset (same rows):")
     snapshotRows
       .select(standardizeExprs: _*)
@@ -682,6 +881,11 @@ object DataPreprocessing {
     standardizedDf.write.mode("overwrite")
       .parquet("data/standardized_dataset.parquet")
 
+    // Lookup table, so the RDD and SQL phases can join it again
+    attackFamily.coalesce(1).write.mode("overwrite")
+      .option("header", "true")
+      .csv("data/attack_family_csv")
+
     // CSV cannot store vector columns, so the CSV snapshot drops them
     snapshotRows
       .drop(categoricalColumns.map(_ + "_vec"): _*)
@@ -693,7 +897,8 @@ object DataPreprocessing {
     println("Saved: data/analysis_dataset.parquet     (real units, for RDD and SQL)")
     println("Saved: data/preprocessed_dataset.parquet (log + encoded, unscaled, for ML)")
     println("Saved: data/standardized_dataset.parquet (log + encoded + Z-score scaled)")
-    println("Saved: results/preprocessed_snapshot_csv (12-row snapshot, one per class)")
+    println("Saved: data/attack_family_csv            (lookup table, " + attackFamily.count() + " rows)")
+    println("Saved: results/preprocessed_snapshot_csv (" + classCount + "-row snapshot, one per class)")
 
     spark.stop()
   }
