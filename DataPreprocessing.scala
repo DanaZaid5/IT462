@@ -33,7 +33,7 @@ object DataPreprocessing {
     val df = spark.read
       .option("header", "true")
       .option("inferSchema", "true")
-      .csv("data/raw/RT_IOT2022.csv")
+      .csv("data/RT_IOT2022.csv")
       .drop("_c0")
 
     // Columns that describe or are derived from the target.
